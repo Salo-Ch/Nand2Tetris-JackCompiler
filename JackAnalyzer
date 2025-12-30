@@ -16,4 +16,4 @@
 #			   If your main is contained elsewhere, you will need to change this.
 
 #!/bin/sh
-java Main $*
+java JackAnalyzer $*
