@@ -5,5 +5,6 @@ public class CompilationEngine {
 
     public CompilationEngine(BufferedWriter writer) {
         this.writer = writer;
+        System.out.println(this.writer.toString());
     }
 }
