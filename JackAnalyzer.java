@@ -47,15 +47,21 @@ public class JackAnalyzer {
                 switch (tokenizer.getTokenType()) {
                     case TokenType.KEYWORD:
                         System.out.println(tokenizer.keyword);
+                        break;
                     case TokenType.SYMBOL:
                         System.out.println(tokenizer.symbol);
+                        break;
                     case TokenType.IDENTIFIER:
                         System.out.println(tokenizer.identifier);
+                        break;
                     case TokenType.INT_CONST:
                         System.out.println(tokenizer.intVal);
+                        break;
                     case TokenType.STRING_CONST:
                         System.out.println(tokenizer.stringVal);
+                        break;
                     default:
+                        System.out.println("HUHHH?");
                         break;
                 }
             }

@@ -59,14 +59,16 @@ public class JackTokenizer {
         String token = "";
 
         Character firstChar = getFirstChar();
-        if (firstChar == null)
+        if (firstChar == null && tokenType == null)
             return false;
 
         if (tokenType == TokenType.SYMBOL) {
             symbol = firstChar;
+            //System.out.println(symbol);
             return true;
         }
-        token += firstChar;
+        if (firstChar != '"')
+            token += firstChar;
 
         while ((ci = reader.read()) != -1) {
             char c = (char)ci;
@@ -74,6 +76,7 @@ public class JackTokenizer {
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
                     stringVal = token;
+                    //System.out.println(stringVal);
                     return true;
                 }
                 else {
@@ -89,6 +92,7 @@ public class JackTokenizer {
             if (tokenType == TokenType.INT_CONST) {
                 try {
                     intVal = Integer.parseInt(token);
+                    //System.out.println(intVal);
                     return true;
                 } catch (NumberFormatException e) {
                     throw new CompilationException(String.format("'%s' is not a number", token), currentLine - 1);
@@ -97,11 +101,13 @@ public class JackTokenizer {
             else if (KEYWORDS.containsKey(token)) {
                 tokenType = TokenType.KEYWORD;
                 keyword = KEYWORDS.get(token);
+                //System.out.println(token);
                 return true;
             }
             else {
                 tokenType = TokenType.IDENTIFIER;
                 identifier = token;
+                //System.out.println(identifier);
                 return true;
             }
         }
@@ -150,22 +156,16 @@ public class JackTokenizer {
         }
         c = (char)ci;
         
-        if (c == '"') {
+        if (c == '"')
             tokenType = TokenType.STRING_CONST;
-            return null;
-        }
-        else if (SYMBOLS.contains(c)) {
+        else if (SYMBOLS.contains(c))
             tokenType = TokenType.SYMBOL;
-        }
-        else if (c >= '0' && c <= '9') {
+        else if (c >= '0' && c <= '9')
             tokenType = TokenType.INT_CONST;
-        }
-        else if (isValidChar(c)) {
+        else if (isValidChar(c))
             tokenType = null;
-        }
-        else {
+        else
             throw new CompilationException("Invalid character: " + c, currentLine);
-        }
         return c;
     }
 
