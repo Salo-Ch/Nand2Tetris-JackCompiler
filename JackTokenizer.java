@@ -3,21 +3,47 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class JackTokenizer {
-    private final List<Character> symbols = new ArrayList<>(
+    private final List<Character> SYMBOLS = new ArrayList<>(
         Arrays.asList(
             '{', '}', '(', ')', '[', ']', '.', ',', ';', '+',
             '-', '*', '/', '&', '|', '&', '<', '>', '=', '~'
     ));
+    private static final Map<String, Keyword> KEYWORDS = Map.ofEntries(
+        Map.entry("class", Keyword.CLASS),
+        Map.entry("constructor", Keyword.CONSTRUCTOR),
+        Map.entry("function", Keyword.FUNCTION),
+        Map.entry("method", Keyword.METHOD),
+        Map.entry("field", Keyword.FIELD),
+        Map.entry("static", Keyword.STATIC),
+        Map.entry("var", Keyword.VAR),
+        Map.entry("int", Keyword.INT),
+        Map.entry("char", Keyword.CHAR),
+        Map.entry("boolean", Keyword.BOOLEAN),
+        Map.entry("void", Keyword.VOID),
+        Map.entry("true", Keyword.TRUE),
+        Map.entry("false", Keyword.FALSE),
+        Map.entry("null", Keyword.NULL),
+        Map.entry("this", Keyword.THIS),
+        Map.entry("let", Keyword.LET),
+        Map.entry("do", Keyword.DO),
+        Map.entry("if", Keyword.IF),
+        Map.entry("else", Keyword.ELSE),
+        Map.entry("while", Keyword.WHILE),
+        Map.entry("return", Keyword.RETURN)
+    );
 
     private BufferedReader reader;
 
     private TokenType tokenType;
 
-    private char symbol;
-    private int intVal;
-    private String stringVal;
+    public Keyword keyword;
+    public char symbol;
+    public String identifier;
+    public int intVal;
+    public String stringVal;
 
     private int lastChar = -1; //The last character read from the advance function
 
@@ -33,34 +59,17 @@ public class JackTokenizer {
         String token = "";
 
         Character firstChar = getFirstChar();
-        if (firstChar != null) {
-            if (tokenType == TokenType.SYMBOL) {
-                symbol = firstChar;
-                return true;
-            }
-            token += firstChar;
+        if (firstChar == null)
+            return false;
+
+        if (tokenType == TokenType.SYMBOL) {
+            symbol = firstChar;
+            return true;
         }
+        token += firstChar;
 
         while ((ci = reader.read()) != -1) {
             char c = (char)ci;
-
-            if (Character.isWhitespace(c)) {
-                if (c == '\n')
-                    currentLine++;
-
-                if (tokenType == TokenType.INT_CONST) {
-                    try {
-                        intVal = Integer.parseInt(token);
-                        return true;
-                    } catch (NumberFormatException e) {
-                        throw new CompilationException(String.format("'%s' is not a number", token), currentLine - 1);
-                    }
-                }
-                else if (tokenType == null) { //This means it's either Keyword, Identifier, or invalid
-
-                }
-
-            }
 
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
@@ -69,51 +78,99 @@ public class JackTokenizer {
                 }
                 else {
                     token += c;
+                    continue;
                 }
+            }
+            if (isValidChar(c)) {
+                token += c;
+                continue;
+            }
+            lastChar = c;
+            if (tokenType == TokenType.INT_CONST) {
+                try {
+                    intVal = Integer.parseInt(token);
+                    return true;
+                } catch (NumberFormatException e) {
+                    throw new CompilationException(String.format("'%s' is not a number", token), currentLine - 1);
+                }
+            }
+            else if (KEYWORDS.containsKey(token)) {
+                tokenType = TokenType.KEYWORD;
+                keyword = KEYWORDS.get(token);
+                return true;
+            }
+            else {
+                tokenType = TokenType.IDENTIFIER;
+                identifier = token;
+                return true;
             }
         }
         return false;
     }
 
-    private Character getFirstChar() throws IOException {
+    public TokenType getTokenType() {
+        return tokenType;
+    }
+
+    private Character getFirstChar() throws IOException, CompilationException {
         int ci;
         char c;
 
         if (lastChar != -1)
             ci = lastChar;
-        else {
-            while ((ci = reader.read()) != -1) {
-                if (Character.isWhitespace((char)ci)) {
-                    if ((char)ci == '\n')
-                        currentLine++;
+        else
+            ci = reader.read();
+
+        while (ci != -1) {
+            c = (char)ci;
+            if (Character.isWhitespace(c)) {
+                if (c == '\n')
+                    currentLine++;
+                ci = reader.read();
+                continue;
+            }
+            if (c == '/') {
+                if ((char)reader.read() == '/') {
+                    while ((ci = reader.read()) != -1) {
+                        if ((char)ci == '\n') {
+                            currentLine++;
+                            break;
+                        }
+                    }
                     continue;
                 }
-                break;
             }
+            break;
         }
-
-        lastChar = -1;
         
+        lastChar = -1;
         if (ci == -1) {
             tokenType = null;
             return null;
         }
-        else
-            c = (char)ci;
+        c = (char)ci;
         
         if (c == '"') {
             tokenType = TokenType.STRING_CONST;
             return null;
         }
-        else if (ci >= (int)'0' && ci <= (int)'9') {
-            tokenType = TokenType.INT_CONST;
-        }
-        else if (symbols.contains(c)) {
+        else if (SYMBOLS.contains(c)) {
             tokenType = TokenType.SYMBOL;
         }
-        else
+        else if (c >= '0' && c <= '9') {
+            tokenType = TokenType.INT_CONST;
+        }
+        else if (isValidChar(c)) {
             tokenType = null;
-        
+        }
+        else {
+            throw new CompilationException("Invalid character: " + c, currentLine);
+        }
         return c;
+    }
+
+    private static boolean isValidChar(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+            || c == '_' || (c >= '0' && c <= '9');
     }
 }

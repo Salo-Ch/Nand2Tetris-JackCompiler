@@ -1,3 +1,4 @@
+import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -38,18 +39,26 @@ public class JackAnalyzer {
         String outputName = path.getFileName().toString();
         outputName = outputName.substring(0, outputName.length() - 5) + ".xml";
         try (
-            Stream<String> lines = Files.lines(path);
-            BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
+            BufferedReader reader = Files.newBufferedReader(path);
+            //BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
         ) {
-            lines.forEach(line -> {
-                try {
-                    writer.write(line);
-                    writer.newLine();
-                    System.out.println(line);
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
+            JackTokenizer tokenizer = new JackTokenizer(reader);
+            while (tokenizer.advance()) {
+                switch (tokenizer.getTokenType()) {
+                    case TokenType.KEYWORD:
+                        System.out.println(tokenizer.keyword);
+                    case TokenType.SYMBOL:
+                        System.out.println(tokenizer.symbol);
+                    case TokenType.IDENTIFIER:
+                        System.out.println(tokenizer.identifier);
+                    case TokenType.INT_CONST:
+                        System.out.println(tokenizer.intVal);
+                    case TokenType.STRING_CONST:
+                        System.out.println(tokenizer.stringVal);
+                    default:
+                        break;
                 }
-            });            
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
