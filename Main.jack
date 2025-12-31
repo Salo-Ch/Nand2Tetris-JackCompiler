@@ -5,7 +5,7 @@
 
 // (same as projects/9/Average/Main.jack)
 
-//** Computes the average of a sequence of integers. */
+/** Computes the average of a sequence of integers. */
 class Main {
     function void main() {
         var Array a;
@@ -14,7 +14,7 @@ class Main {
 	
 	let length = Keyboard.readInt("HOW MANY NUMBERS? ");
 	let a = Array.new(length);
-	let i = 0;
+	let i = 0a;
 	
 	while (i < length) {
 	    let a[i] = Keyboard.readInt("ENTER THE NEXT NUMBER: ");

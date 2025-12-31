@@ -64,19 +64,19 @@ public class JackTokenizer {
 
         if (tokenType == TokenType.SYMBOL) {
             symbol = firstChar;
-            //System.out.println(symbol);
             return true;
         }
+
         if (firstChar != '"')
             token += firstChar;
 
         while ((ci = reader.read()) != -1) {
             char c = (char)ci;
-
+            if (c == '\n')
+                currentLine++;
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
                     stringVal = token;
-                    //System.out.println(stringVal);
                     return true;
                 }
                 else {
@@ -88,11 +88,11 @@ public class JackTokenizer {
                 token += c;
                 continue;
             }
+            //If it's not a valid char nor part of a string, save the token and return
             lastChar = c;
             if (tokenType == TokenType.INT_CONST) {
                 try {
                     intVal = Integer.parseInt(token);
-                    //System.out.println(intVal);
                     return true;
                 } catch (NumberFormatException e) {
                     throw new CompilationException(String.format("'%s' is not a number", token), currentLine - 1);
@@ -101,13 +101,11 @@ public class JackTokenizer {
             else if (KEYWORDS.containsKey(token)) {
                 tokenType = TokenType.KEYWORD;
                 keyword = KEYWORDS.get(token);
-                //System.out.println(token);
                 return true;
             }
             else {
                 tokenType = TokenType.IDENTIFIER;
                 identifier = token;
-                //System.out.println(identifier);
                 return true;
             }
         }
@@ -118,6 +116,12 @@ public class JackTokenizer {
         return tokenType;
     }
 
+    /**
+     * Returns the first character for the new token
+     * @return First character of the new token
+     * @throws IOException
+     * @throws CompilationException
+     */
     private Character getFirstChar() throws IOException, CompilationException {
         int ci;
         char c;
@@ -126,36 +130,18 @@ public class JackTokenizer {
             ci = lastChar;
         else
             ci = reader.read();
-
-        while (ci != -1) {
-            c = (char)ci;
-            if (Character.isWhitespace(c)) {
-                if (c == '\n')
-                    currentLine++;
-                ci = reader.read();
-                continue;
-            }
-            if (c == '/') {
-                if ((char)reader.read() == '/') {
-                    while ((ci = reader.read()) != -1) {
-                        if ((char)ci == '\n') {
-                            currentLine++;
-                            break;
-                        }
-                    }
-                    continue;
-                }
-            }
-            break;
-        }
         
+        ci = ignoreCommentsAndWhitespace(ci);
+
         lastChar = -1;
         if (ci == -1) {
             tokenType = null;
             return null;
         }
         c = (char)ci;
-        
+
+        if (c == '\n')
+            currentLine++;
         if (c == '"')
             tokenType = TokenType.STRING_CONST;
         else if (SYMBOLS.contains(c))
@@ -167,6 +153,68 @@ public class JackTokenizer {
         else
             throw new CompilationException("Invalid character: " + c, currentLine);
         return c;
+    }
+
+    /**
+     * Gets the last char read and reads the file until a non-comment/whitespace char is read.
+     * @param initialC the last char that was read
+     * @return The first char read that isn't either whitespace or comment
+     * @throws IOException
+     * @throws CompilationException
+     */
+    private int ignoreCommentsAndWhitespace(int initialC) throws IOException, CompilationException {
+        int ci = initialC;
+        char c;
+        boolean trailingSlash = false;
+        boolean trailingAst = false;
+        boolean inNormalComment = false;
+        boolean inBlockComment = false;
+        boolean inAPIBlockComment = false;
+        do {
+            c = (char)ci;
+            if (c == '/') {
+                if (trailingSlash)
+                    inNormalComment = true;
+                else if (trailingAst) {
+                    if (inBlockComment || inAPIBlockComment) {
+                        inBlockComment = false;
+                        inAPIBlockComment = false;
+                    }
+                    else
+                        throw new CompilationException("Unexpected */", currentLine);
+                }
+                trailingSlash = true;
+                continue;
+            }
+            else if (c == '*') {
+                if (trailingSlash)
+                    inBlockComment = true;
+                if (inBlockComment && trailingAst) {
+                    inBlockComment = false;
+                    inAPIBlockComment = true;
+                }
+                trailingAst = true;
+                continue;
+            }
+            else {
+                trailingAst = false;
+                trailingSlash = false;
+            }
+
+            if (Character.isWhitespace(c) || inNormalComment || inBlockComment || inAPIBlockComment) {
+                if (c == '\n') {
+                    currentLine++;
+                    if (inNormalComment)
+                        inNormalComment = false;
+                    if (inBlockComment)
+                        throw new CompilationException("Block comment not closed", currentLine);
+                }
+                continue;
+            }
+            else
+                return ci;
+        } while ((ci = reader.read()) != -1);
+        return -1;
     }
 
     private static boolean isValidChar(char c) {
