@@ -14,7 +14,7 @@ class Main {
 	
 	let length = Keyboard.readInt("HOW MANY NUMBERS? ");
 	let a = Array.new(length);
-	let i = 0a;
+	let i = 0;
 	
 	while (i < length) {
 	    let a[i] = Keyboard.readInt("ENTER THE NEXT NUMBER: ");

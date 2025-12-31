@@ -47,7 +47,7 @@ public class JackTokenizer {
 
     private int lastChar = -1; //The last character read from the advance function
 
-    private int currentLine = 0;
+    private int currentLine = 1;
 
     public JackTokenizer(BufferedReader reader) {
         this.reader = reader;
@@ -95,7 +95,7 @@ public class JackTokenizer {
                     intVal = Integer.parseInt(token);
                     return true;
                 } catch (NumberFormatException e) {
-                    throw new CompilationException(String.format("'%s' is not a number", token), currentLine - 1);
+                    throw new CompilationException(String.format("'%s' is not a number", token), currentLine);
                 }
             }
             else if (KEYWORDS.containsKey(token)) {
@@ -130,8 +130,14 @@ public class JackTokenizer {
             ci = lastChar;
         else
             ci = reader.read();
+
+        if (ci == (int)'\n')
+            currentLine++;
         
         ci = ignoreCommentsAndWhitespace(ci);
+
+        if (ci == (int)'\n')
+            currentLine++;
 
         lastChar = -1;
         if (ci == -1) {
@@ -140,8 +146,6 @@ public class JackTokenizer {
         }
         c = (char)ci;
 
-        if (c == '\n')
-            currentLine++;
         if (c == '"')
             tokenType = TokenType.STRING_CONST;
         else if (SYMBOLS.contains(c))
@@ -203,11 +207,11 @@ public class JackTokenizer {
 
             if (Character.isWhitespace(c) || inNormalComment || inBlockComment || inAPIBlockComment) {
                 if (c == '\n') {
-                    currentLine++;
                     if (inNormalComment)
                         inNormalComment = false;
                     if (inBlockComment)
                         throw new CompilationException("Block comment not closed", currentLine);
+                    currentLine++;
                 }
                 continue;
             }
