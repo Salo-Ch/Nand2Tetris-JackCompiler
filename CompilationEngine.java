@@ -5,21 +5,21 @@ import java.util.Map;
 public class CompilationEngine {
     private BufferedWriter writer;
     private JackTokenizer tokenizer;
-
+    
     private int indent = 0;
-
+    
     private static final Map<TokenType, String> TYPE_LABELS = Map.of(
         TokenType.KEYWORD, "keyword",
         TokenType.SYMBOL, "symbol",
         TokenType.IDENTIFIER, "identifier",
         TokenType.INT_CONST, "integerConstant",
         TokenType.STRING_CONST, "stringConstant"
-    );
-
+    );    
+    
     public CompilationEngine(BufferedWriter writer, JackTokenizer tokenizer) throws Exception {
         this.writer = writer;
         this.tokenizer = tokenizer;
-    }
+    }    
 
     public void compileClass() throws IOException, CompilationException {
         writeXMLTag("class", true);
@@ -32,36 +32,238 @@ public class CompilationEngine {
             tokenizer.keyword == Keyword.STATIC
         )) {
             compileClassVarDec();
-        }
+        }    
         while (tokenizer.tokenType == TokenType.KEYWORD && (
             tokenizer.keyword == Keyword.CONSTRUCTOR ||
             tokenizer.keyword == Keyword.FUNCTION ||
             tokenizer.keyword == Keyword.METHOD
         )) {
             compileSubroutineDec();
-        }
+        }    
         process("}");
         indent--;
         writeXMLTag("class", false);
-    }
-
+    }    
+    
     private void compileClassVarDec() throws IOException, CompilationException {
         writeXMLTag("classVarDec", true);
         indent++;
         process(TokenType.KEYWORD);
         compileType();
         process(TokenType.IDENTIFIER);
-        while (tokenizer.tokenType == TokenType.SYMBOL && tokenizer.symbol == ',') {
+        while (tokenizer.token.equals(",")) {
             process(",");
             process(TokenType.IDENTIFIER);
-        }
+        }    
         process(";");
         indent--;
         writeXMLTag("classVarDec", false);
+    }    
+    
+    private void compileSubroutineDec() throws IOException, CompilationException {
+        writeXMLTag("subroutineDec", true);
+        indent++;
+        process(TokenType.KEYWORD);
+        try {
+            process("void");
+        } catch (CompilationException ce) {
+            compileType();
+        }
+        process(TokenType.IDENTIFIER);
+        process("(");
+        compileParameterList();
+        process(")");
+        compileSubroutineBody();
+        indent--;
+        writeXMLTag("subroutineDec", false);
     }
 
-    private void compileSubroutineDec() throws IOException, CompilationException {
-        tokenizer.advance();
+    private void compileParameterList() throws IOException, CompilationException {
+        writeXMLTag("paramterList", true);
+        indent++;
+        try {
+            compileType();
+        } catch (CompilationException ce) {
+            return;
+        }    
+        process(TokenType.IDENTIFIER);
+        while (tokenizer.token.equals(",")) {
+            process(",");
+            compileType();
+            process(TokenType.IDENTIFIER);
+        }    
+        indent--;
+        writeXMLTag("paramterList", false);
+    }    
+
+    private void compileSubroutineBody() throws IOException, CompilationException {}
+
+    private void compileVarDec() throws IOException, CompilationException {}
+
+    private void compileStatements() throws IOException, CompilationException {
+        writeXMLTag("statements", true);
+        indent++;
+        while (tokenizer.tokenType == TokenType.KEYWORD) {
+            if (tokenizer.keyword == Keyword.LET)
+                compileLet();
+            else if (tokenizer.keyword == Keyword.IF)
+                compileIf();
+            else if (tokenizer.keyword == Keyword.WHILE)
+                compileWhile();
+            else if (tokenizer.keyword == Keyword.DO)
+                compileDo();
+            else if (tokenizer.keyword == Keyword.RETURN)
+                compileReturn();
+            else
+                break;
+        }
+        indent--;
+        writeXMLTag("statements", false);
+    }
+
+    private void compileLet() throws IOException, CompilationException {
+        process("let");
+        process(TokenType.IDENTIFIER);
+        if (tokenizer.token.equals("[")) {
+            process("[");
+            compileExpression();
+            process("]");
+            process("=");
+            compileExpression();
+            process(";");
+        }    
+    }    
+
+    private void compileIf() throws IOException, CompilationException {
+        writeXMLTag("ifStatement", true);
+        indent++;
+        process("if");
+        process("(");
+        compileExpression();
+        process(")");
+        process("{");
+        compileStatements();
+        process("}");
+        if (tokenizer.token.equals("else")) {
+            process("else");
+            process("{");
+            compileStatements();
+            process("}");
+        }    
+        indent--;
+        writeXMLTag("ifStatement", false);
+    }    
+
+    private void compileWhile() throws IOException, CompilationException {
+        writeXMLTag("whileStatement", true);
+        indent++;
+        process("while");
+        process("(");
+        compileExpression();
+        process(")");
+        process("{");
+        compileStatements();
+        process("}");
+        indent--;
+        writeXMLTag("whileStatement", false);
+    }    
+
+    private void compileDo() throws IOException, CompilationException {
+        writeXMLTag("doStatement", true);
+        indent++;
+        process("do");
+        compileSubroutineCall();
+        process(";");
+        indent--;
+        writeXMLTag("doStatement", false);
+    }    
+
+    private void compileReturn() throws IOException, CompilationException {
+        writeXMLTag("returnStatement", true);
+        indent++;
+        process("return");
+        if (!tokenizer.token.equals(";")) {
+            compileExpression();
+        }    
+        process(";");
+        indent--;
+        writeXMLTag("returnStatement", false);
+    }    
+
+    private void compileExpression() throws IOException, CompilationException {
+        writeXMLTag("expression", true);
+        indent++;
+        compileTerm();
+        while (tokenizer.tokenType == TokenType.SYMBOL && (
+            tokenizer.symbol == '+' || tokenizer.symbol == '-' ||
+            tokenizer.symbol == '*' || tokenizer.symbol == '/' ||
+            tokenizer.symbol == '&' || tokenizer.symbol == '|' ||
+            tokenizer.symbol == '<' || tokenizer.symbol == '>' ||
+            tokenizer.symbol == '='
+        )) {
+            process(TokenType.SYMBOL);
+            compileTerm();
+        }    
+        indent--;
+        writeXMLTag("expression", false);
+    }    
+
+    private void compileTerm() throws IOException, CompilationException {
+        writeXMLTag("term", true);
+        indent++;
+        if (
+            tokenizer.tokenType == TokenType.INT_CONST ||
+            tokenizer.tokenType == TokenType.STRING_CONST || (
+                tokenizer.tokenType == TokenType.KEYWORD && (
+                tokenizer.keyword == Keyword.TRUE ||    
+                tokenizer.keyword == Keyword.FALSE ||
+                tokenizer.keyword == Keyword.NULL ||
+                tokenizer.keyword == Keyword.THIS
+        ))) {    
+            process(tokenizer.tokenType);
+            return;
+        }    
+        if (tokenizer.token.equals("(")) {
+            process("(");
+            compileExpression();
+            process(")");
+            return;
+        }    
+        if (tokenizer.tokenType == TokenType.SYMBOL && (
+            tokenizer.symbol == '~' || tokenizer.symbol == '-'
+        )) {
+            process(TokenType.SYMBOL);
+            compileTerm();
+            return;
+        }    
+        if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+            try {
+                //This takes care of the first Identifier
+                compileSubroutineCall();
+                return;
+            } catch (CompilationException e) {}    
+            if (tokenizer.token.equals("[")) {
+                process("[");
+                compileExpression();
+                process("]");
+            }    
+        }    
+
+        indent--;
+        writeXMLTag("term", false);
+    }    
+
+    private int compileExpressionList() throws IOException, CompilationException {}
+    
+    private void compileSubroutineCall() throws IOException, CompilationException {
+        process(TokenType.IDENTIFIER);
+        if (tokenizer.token.equals(".")) {
+            process(".");
+            process(TokenType.IDENTIFIER);
+        }
+        process("(");
+        compileExpressionList();
+        process(")");
     }
 
     private void compileType() throws IOException, CompilationException {
@@ -73,7 +275,7 @@ public class CompilationEngine {
             ) {
                 process(TokenType.KEYWORD);
             } else {
-                throw new CompilationException("Expected int / char / boolean", tokenizer.getCurrentLine());
+                throw new CompilationException("Expected type", tokenizer.getCurrentLine());
             }
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
@@ -112,6 +314,7 @@ public class CompilationEngine {
 
     private void writeXMLOneLiner(String label, String data) throws IOException {
         writeIndent();
+        //TODO Escapes
         writer.write(String.format("<%s> %s </%s>\n", label, data, label));
     }
 }
