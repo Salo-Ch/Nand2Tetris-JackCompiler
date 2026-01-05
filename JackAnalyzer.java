@@ -40,31 +40,12 @@ public class JackAnalyzer {
         outputName = outputName.substring(0, outputName.length() - 5) + ".xml";
         try (
             BufferedReader reader = Files.newBufferedReader(path);
-            //BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
+            BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
         ) {
             JackTokenizer tokenizer = new JackTokenizer(reader);
-            while (tokenizer.advance()) {
-                switch (tokenizer.getTokenType()) {
-                    case TokenType.KEYWORD:
-                        System.out.println(tokenizer.keyword);
-                        break;
-                    case TokenType.SYMBOL:
-                        System.out.println(tokenizer.symbol);
-                        break;
-                    case TokenType.IDENTIFIER:
-                        System.out.println(tokenizer.identifier);
-                        break;
-                    case TokenType.INT_CONST:
-                        System.out.println(tokenizer.intVal);
-                        break;
-                    case TokenType.STRING_CONST:
-                        System.out.println(tokenizer.stringVal);
-                        break;
-                    default:
-                        System.out.println("HUHHH?");
-                        break;
-                }
-            }
+            tokenizer.advance();
+            CompilationEngine engine = new CompilationEngine(writer, tokenizer);
+            engine.compileClass();
         } catch (Exception e) {
             e.printStackTrace();
         }
