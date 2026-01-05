@@ -37,13 +37,14 @@ public class JackTokenizer {
 
     private BufferedReader reader;
 
-    private TokenType tokenType;
+    TokenType tokenType;
 
-    public Keyword keyword;
-    public char symbol;
-    public String identifier;
-    public int intVal;
-    public String stringVal;
+    String token;
+    Keyword keyword;
+    char symbol;
+    String identifier;
+    int intVal;
+    String stringVal;
 
     private int lastChar = -1; //The last character read from the advance function
 
@@ -64,6 +65,7 @@ public class JackTokenizer {
 
         if (tokenType == TokenType.SYMBOL) {
             symbol = firstChar;
+            this.token = firstChar.toString();
             return true;
         }
 
@@ -77,6 +79,7 @@ public class JackTokenizer {
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
                     stringVal = token;
+                    this.token = token;
                     return true;
                 }
                 else {
@@ -93,6 +96,7 @@ public class JackTokenizer {
             if (tokenType == TokenType.INT_CONST) {
                 try {
                     intVal = Integer.parseInt(token);
+                    this.token = token;
                     return true;
                 } catch (NumberFormatException e) {
                     throw new CompilationException(String.format("'%s' is not a number", token), currentLine);
@@ -101,19 +105,25 @@ public class JackTokenizer {
             else if (KEYWORDS.containsKey(token)) {
                 tokenType = TokenType.KEYWORD;
                 keyword = KEYWORDS.get(token);
+                this.token = token;
                 return true;
             }
             else {
                 tokenType = TokenType.IDENTIFIER;
                 identifier = token;
+                this.token = token;
                 return true;
             }
         }
         return false;
     }
 
-    public TokenType getTokenType() {
-        return tokenType;
+    // public TokenType getTokenType() {
+    //     return tokenType;
+    // }
+
+    public int getCurrentLine() {
+        return currentLine;
     }
 
     /**
