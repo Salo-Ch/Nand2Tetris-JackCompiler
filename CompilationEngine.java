@@ -85,29 +85,18 @@ public class CompilationEngine {
     }
 
     private void process(TokenType type) throws IOException, CompilationException {
-<<<<<<< HEAD
         if (tokenizer.tokenType != type) {
             throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), tokenizer.token, tokenizer.tokenType), tokenizer.getCurrentLine());
         }
-=======
-        if (tokenizer.tokenType != type)
-            throw new CompilationException(String.format("Expected %s", type.toString()), tokenizer.getCurrentLine());
->>>>>>> 5db3d214786ff99d64e448756ccbbc99bb11d232
         writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), tokenizer.token);
         tokenizer.advance();
     }
     private void process(String str) throws IOException, CompilationException {
-<<<<<<< HEAD
         if (!str.equals(tokenizer.token)) {
             throw new CompilationException(String.format("Expected %s, got %s", str, tokenizer.token), tokenizer.getCurrentLine());
         }
         writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), str);
         tokenizer.advance();
-=======
-        if (tokenizer.token != str)
-            throw new CompilationException(String.format("Expected %s", str), tokenizer.getCurrentLine());
-        writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), str);
->>>>>>> 5db3d214786ff99d64e448756ccbbc99bb11d232
     }
 
     private void writeIndent() throws IOException {
