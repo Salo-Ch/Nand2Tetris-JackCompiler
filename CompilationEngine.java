@@ -96,9 +96,33 @@ public class CompilationEngine {
         writeXMLTag("paramterList", false);
     }    
 
-    private void compileSubroutineBody() throws IOException, CompilationException {}
+    private void compileSubroutineBody() throws IOException, CompilationException {
+        writeXMLTag("subroutineBody", true);
+        indent++;
+        process("{");
+        while (tokenizer.token.equals("var")) {
+            compileVarDec();
+        }
+        compileStatements();
+        process("}");
+        indent--;
+        writeXMLTag("subroutineBody", false);
+    }
 
-    private void compileVarDec() throws IOException, CompilationException {}
+    private void compileVarDec() throws IOException, CompilationException {
+        writeXMLTag("varDec", true);
+        indent++;
+        process("var");
+        compileType();
+        process(TokenType.IDENTIFIER);
+        while (tokenizer.token.equals(",")) {
+            process(",");
+            process(TokenType.IDENTIFIER);
+        }
+        process(";");
+        indent--;
+        writeXMLTag("varDec", false);
+    }
 
     private void compileStatements() throws IOException, CompilationException {
         writeXMLTag("statements", true);
@@ -128,10 +152,10 @@ public class CompilationEngine {
             process("[");
             compileExpression();
             process("]");
-            process("=");
-            compileExpression();
-            process(";");
         }    
+        process("=");
+        compileExpression();
+        process(";");
     }    
 
     private void compileIf() throws IOException, CompilationException {
@@ -253,7 +277,22 @@ public class CompilationEngine {
         writeXMLTag("term", false);
     }    
 
-    private int compileExpressionList() throws IOException, CompilationException {}
+    private int compileExpressionList() throws IOException, CompilationException {
+        writeXMLTag("expressionList", true);
+        indent++;
+        int expCount = 1;
+        if (tokenizer.tokenType == TokenType.SYMBOL)
+            return 0;
+        compileExpression();
+        while (tokenizer.token.equals(",")) {
+            process(",");
+            compileExpression();
+            expCount++;
+        }
+        indent--;
+        writeXMLTag("expressionList", false);
+        return expCount;
+    }
     
     private void compileSubroutineCall() throws IOException, CompilationException {
         process(TokenType.IDENTIFIER);
@@ -314,7 +353,10 @@ public class CompilationEngine {
 
     private void writeXMLOneLiner(String label, String data) throws IOException {
         writeIndent();
-        //TODO Escapes
+        data = data.replace("<", "&lt;");
+        data = data.replace(">", "&gt;");
+        data = data.replace("\"", "&quot;");
+        data = data.replace("&", "&amp;");
         writer.write(String.format("<%s> %s </%s>\n", label, data, label));
     }
 }
