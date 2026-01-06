@@ -43,6 +43,10 @@ public class JackAnalyzer {
             BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
         ) {
             JackTokenizer tokenizer = new JackTokenizer(reader);
+            // while (tokenizer.advance()) {
+            //     System.out.println(tokenizer.token);
+            // }
+            // return;
             tokenizer.advance();
             CompilationEngine engine = new CompilationEngine(writer, tokenizer);
             engine.compileClass();

@@ -79,19 +79,22 @@ public class CompilationEngine {
     }
 
     private void compileParameterList() throws IOException, CompilationException {
+        boolean empty = false;
         writeXMLTag("paramterList", true);
         indent++;
         try {
             compileType();
         } catch (CompilationException ce) {
-            return;
-        }    
-        process(TokenType.IDENTIFIER);
-        while (tokenizer.token.equals(",")) {
-            process(",");
-            compileType();
+            empty = true;
+        }
+        if (!empty) {
             process(TokenType.IDENTIFIER);
-        }    
+            while (tokenizer.token.equals(",")) {
+                process(",");
+                compileType();
+                process(TokenType.IDENTIFIER);
+            }
+        }
         indent--;
         writeXMLTag("paramterList", false);
     }    
@@ -227,7 +230,7 @@ public class CompilationEngine {
         )) {
             process(TokenType.SYMBOL);
             compileTerm();
-        }    
+        }
         indent--;
         writeXMLTag("expression", false);
     }    
@@ -243,23 +246,23 @@ public class CompilationEngine {
                 tokenizer.keyword == Keyword.FALSE ||
                 tokenizer.keyword == Keyword.NULL ||
                 tokenizer.keyword == Keyword.THIS
-        ))) {    
+        ))) {
             process(tokenizer.tokenType);
             return;
-        }    
+        }
         if (tokenizer.token.equals("(")) {
             process("(");
             compileExpression();
             process(")");
             return;
-        }    
+        }
         if (tokenizer.tokenType == TokenType.SYMBOL && (
             tokenizer.symbol == '~' || tokenizer.symbol == '-'
         )) {
             process(TokenType.SYMBOL);
             compileTerm();
             return;
-        }    
+        }
         if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             try {
                 //This takes care of the first Identifier
@@ -270,12 +273,12 @@ public class CompilationEngine {
                 process("[");
                 compileExpression();
                 process("]");
-            }    
-        }    
+            }
+        }
 
         indent--;
         writeXMLTag("term", false);
-    }    
+    }
 
     private int compileExpressionList() throws IOException, CompilationException {
         writeXMLTag("expressionList", true);
@@ -342,7 +345,7 @@ public class CompilationEngine {
 
     private void writeIndent() throws IOException {
         for (int i = 0; i < indent; i++) {
-            writer.write("    ");
+            writer.write("  ");
         }
     }
 
