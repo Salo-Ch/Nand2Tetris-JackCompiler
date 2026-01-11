@@ -1,7 +1,9 @@
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
@@ -46,20 +48,20 @@ public class JackTokenizer {
     int intVal;
     String stringVal;
 
-    private int lastChar = -1; //The last character read from the advance function
+    private Deque<Character> chars;
 
     private int currentLine = 1;
 
     public JackTokenizer(BufferedReader reader) {
         this.reader = reader;
-        
+        chars = new ArrayDeque<Character>();
     }
 
     public boolean advance() throws IOException, CompilationException {
-        int ci;
+        Character c;
         String token = "";
 
-        Character firstChar = getFirstChar();
+        Character firstChar = parseFirstChar();
         if (firstChar == null && tokenType == null)
             return false;
 
@@ -72,8 +74,7 @@ public class JackTokenizer {
         if (firstChar != '"')
             token += firstChar;
 
-        while ((ci = reader.read()) != -1) {
-            char c = (char)ci;
+        while ((c = getNextChar()) != null) {
             if (c == '\n')
                 currentLine++;
             if (tokenType == TokenType.STRING_CONST) {
@@ -92,7 +93,7 @@ public class JackTokenizer {
                 continue;
             }
             //If it's not a valid char nor part of a string, save the token and return
-            lastChar = c;
+            chars.addFirst(c);
             if (tokenType == TokenType.INT_CONST) {
                 try {
                     intVal = Integer.parseInt(token);
@@ -132,29 +133,16 @@ public class JackTokenizer {
      * @throws IOException
      * @throws CompilationException
      */
-    private Character getFirstChar() throws IOException, CompilationException {
-        int ci;
-        char c;
-
-        if (lastChar != -1)
-            ci = lastChar;
-        else
-            ci = reader.read();
-
-        if (ci == (int)'\n')
-            currentLine++;
+    private Character parseFirstChar() throws IOException, CompilationException {
+        Character c;
         
-        ci = ignoreCommentsAndWhitespace(ci);
+        ignoreCommentsAndWhitespace();
 
-        if (ci == (int)'\n')
-            currentLine++;
-
-        lastChar = -1;
-        if (ci == -1) {
+        c = getNextChar();
+        if (c == null) {
             tokenType = null;
             return null;
         }
-        c = (char)ci;
 
         if (c == '"')
             tokenType = TokenType.STRING_CONST;
@@ -171,21 +159,17 @@ public class JackTokenizer {
 
     /**
      * Gets the last char read and reads the file until a non-comment/whitespace char is read.
-     * @param initialC the last char that was read
-     * @return The first char read that isn't either whitespace or comment
      * @throws IOException
      * @throws CompilationException
      */
-    private int ignoreCommentsAndWhitespace(int initialC) throws IOException, CompilationException {
-        int ci = initialC;
-        char c;
+    private void ignoreCommentsAndWhitespace() throws IOException, CompilationException {
+        Character c = getNextChar();
         boolean trailingSlash = false;
         boolean trailingAst = false;
         boolean inNormalComment = false;
         boolean inBlockComment = false;
         boolean inAPIBlockComment = false;
         do {
-            c = (char)ci;
             if (c == '/') {
                 if (trailingSlash)
                     inNormalComment = true;
@@ -196,8 +180,9 @@ public class JackTokenizer {
                     }
                     else
                         throw new CompilationException("Unexpected */", currentLine);
-                }
-                trailingSlash = true;
+                } else
+                    trailingSlash = true;
+                trailingAst = false;
                 continue;
             }
             else if (c == '*') {
@@ -207,10 +192,17 @@ public class JackTokenizer {
                     inBlockComment = false;
                     inAPIBlockComment = true;
                 }
+                trailingSlash = false;
                 trailingAst = true;
                 continue;
             }
             else {
+                if (!inNormalComment && !inBlockComment && !inAPIBlockComment) {
+                    if (trailingSlash)
+                        chars.addLast('/');
+                    if (trailingAst)
+                        chars.addLast('*');
+                }
                 trailingAst = false;
                 trailingSlash = false;
             }
@@ -225,10 +217,23 @@ public class JackTokenizer {
                 }
                 continue;
             }
-            else
-                return ci;
-        } while ((ci = reader.read()) != -1);
-        return -1;
+            else {
+                chars.addFirst(c);
+                return;
+            }
+        } while ((c = getNextChar()) != null);
+    }
+
+    private Character getNextChar() throws IOException {
+        Character c = chars.pollLast();
+        if (c != null)
+            return c;
+
+        int ci = reader.read();
+        if (ci == -1)
+            return null;
+
+        return (char)ci;
     }
 
     private static boolean isValidChar(char c) {
