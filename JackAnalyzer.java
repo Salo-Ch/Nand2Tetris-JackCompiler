@@ -1,7 +1,5 @@
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -42,11 +40,8 @@ public class JackAnalyzer {
             BufferedReader reader = Files.newBufferedReader(path);
             BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
         ) {
+            CompilationException.currentFile = path.getFileName().toString();
             JackTokenizer tokenizer = new JackTokenizer(reader);
-            // while (tokenizer.advance()) {
-            //     System.out.println(tokenizer.token);
-            // }
-            // return;
             tokenizer.advance();
             CompilationEngine engine = new CompilationEngine(writer, tokenizer);
             engine.compileClass();

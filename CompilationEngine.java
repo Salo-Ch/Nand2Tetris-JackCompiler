@@ -80,7 +80,7 @@ public class CompilationEngine {
 
     private void compileParameterList() throws IOException, CompilationException {
         boolean empty = false;
-        writeXMLTag("paramterList", true);
+        writeXMLTag("parameterList", true);
         indent++;
         try {
             compileType();
@@ -96,7 +96,7 @@ public class CompilationEngine {
             }
         }
         indent--;
-        writeXMLTag("paramterList", false);
+        writeXMLTag("parameterList", false);
     }    
 
     private void compileSubroutineBody() throws IOException, CompilationException {
@@ -149,6 +149,8 @@ public class CompilationEngine {
     }
 
     private void compileLet() throws IOException, CompilationException {
+        writeXMLTag("letStatement", true);
+        indent++;
         process("let");
         process(TokenType.IDENTIFIER);
         if (tokenizer.token.equals("[")) {
@@ -159,6 +161,8 @@ public class CompilationEngine {
         process("=");
         compileExpression();
         process(";");
+        indent--;
+        writeXMLTag("letStatement", false);
     }    
 
     private void compileIf() throws IOException, CompilationException {
@@ -241,33 +245,29 @@ public class CompilationEngine {
         if (
             tokenizer.tokenType == TokenType.INT_CONST ||
             tokenizer.tokenType == TokenType.STRING_CONST || (
-                tokenizer.tokenType == TokenType.KEYWORD && (
+            tokenizer.tokenType == TokenType.KEYWORD && (
                 tokenizer.keyword == Keyword.TRUE ||    
                 tokenizer.keyword == Keyword.FALSE ||
                 tokenizer.keyword == Keyword.NULL ||
                 tokenizer.keyword == Keyword.THIS
         ))) {
             process(tokenizer.tokenType);
-            return;
         }
-        if (tokenizer.token.equals("(")) {
+        else if (tokenizer.token.equals("(")) {
             process("(");
             compileExpression();
             process(")");
-            return;
         }
-        if (tokenizer.tokenType == TokenType.SYMBOL && (
+        else if (tokenizer.tokenType == TokenType.SYMBOL && (
             tokenizer.symbol == '~' || tokenizer.symbol == '-'
         )) {
             process(TokenType.SYMBOL);
             compileTerm();
-            return;
         }
-        if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+        else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             try {
                 //This takes care of the first Identifier
                 compileSubroutineCall();
-                return;
             } catch (CompilationException e) {}    
             if (tokenizer.token.equals("[")) {
                 process("[");
@@ -284,8 +284,11 @@ public class CompilationEngine {
         writeXMLTag("expressionList", true);
         indent++;
         int expCount = 1;
-        if (tokenizer.tokenType == TokenType.SYMBOL)
+        if (tokenizer.token.equals(")")) {
+            indent--;
+            writeXMLTag("expressionList", false);
             return 0;
+        }
         compileExpression();
         while (tokenizer.token.equals(",")) {
             process(",");
@@ -356,10 +359,10 @@ public class CompilationEngine {
 
     private void writeXMLOneLiner(String label, String data) throws IOException {
         writeIndent();
+        data = data.replace("&", "&amp;");
         data = data.replace("<", "&lt;");
         data = data.replace(">", "&gt;");
         data = data.replace("\"", "&quot;");
-        data = data.replace("&", "&amp;");
         writer.write(String.format("<%s> %s </%s>\n", label, data, label));
     }
 }
