@@ -5,6 +5,7 @@ import java.util.Map;
 public class CompilationEngine {
     private BufferedWriter writer;
     private JackTokenizer tokenizer;
+    private SymbolTable symbolTable;
     
     private int indent = 0;
     
@@ -19,6 +20,7 @@ public class CompilationEngine {
     public CompilationEngine(BufferedWriter writer, JackTokenizer tokenizer) throws Exception {
         this.writer = writer;
         this.tokenizer = tokenizer;
+        this.symbolTable = new SymbolTable();
     }    
 
     public void compileClass() throws IOException, CompilationException {
@@ -48,6 +50,9 @@ public class CompilationEngine {
     private void compileClassVarDec() throws IOException, CompilationException {
         writeXMLTag("classVarDec", true);
         indent++;
+
+        writeXMLOneLiner("kind", tokenizer.keyword.toString().toLowerCase());
+
         process(TokenType.KEYWORD);
         compileType();
         process(TokenType.IDENTIFIER);
