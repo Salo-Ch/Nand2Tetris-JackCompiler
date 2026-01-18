@@ -1,4 +1,6 @@
 10/
 10copy/
+11/
 *.xml
 *.class
+*.vm

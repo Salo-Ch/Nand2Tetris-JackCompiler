@@ -6,7 +6,7 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class JackAnalyzer {
+public class JackCompiler {
     public static void main(String[] args) {
         Path path;
 

@@ -5,9 +5,9 @@
 ###############################################################################
 
 # **** Why do we need this file? ****
-# We want our users to have a simple API to run the JackAnalyzer, no matter the language
+# We want our users to have a simple API to run the JackCompiler, no matter the language
 # it was written in. So, we need a "wrapper" that will hide all language-specific details to do so,
-# thus enabling our users to simply type 'JackAnalyzer <path>' in order to use it.
+# thus enabling our users to simply type 'JackCompiler <path>' in order to use it.
 
 # **** What are makefiles? ****
 # This is a sample makefile. 
@@ -15,7 +15,7 @@
 
 # **** What should I change in this file to make it work with my project? ****
 # Usually, Java projects need to compile all java source files and give execution permissions for your 
-# run file executable to run. The executable for project 6 should be called JackAnalyzer.
+# run file executable to run. The executable for project 11 should be called JackCompiler.
 # Obviously, your project may be more complicated and require a different makefile.
 # IMPORTANT 1: For this file to run when you call "make", rename it from "Makefile-java" to "Makefile".
 # IMPORTANT 2: If your project requires more than simply setting execution permissions, define rules
@@ -25,7 +25,7 @@
 # The following line is a rule declaration: 
 # all:
 #	javac -encoding ISO-8859-1 *.java
-#	chmod +x JackAnalyzer
+#	chmod +x JackCompiler
 
 # A makefile rule is a list of prerequisites (other rules that need to be run before this rule) and commands 
 # that are run one after the other. The "all" rule is what runs when you call "make".
@@ -55,8 +55,8 @@ SRCS=*.java
 # It is currently defined to be all .java files in the current directory.
 
 # The EXEC variable should include the name of the run file executable only.
-# In the case of Project 7, it is "JackAnalyzer":
-EXEC=JackAnalyzer
+# In the case of Project 11, it is "JackCompiler":
+EXEC=JackCompiler
 
 # Let's define more variables that we'll use later on:
 TAR=tar
@@ -73,7 +73,7 @@ all: compile
 # "all" rule, the "compile" rule is called too. 
 
 # The "compile" rule performs a compilation of all java files specified in the SRCS variable
-# and then gives execution permissions to the run file called JackAnalyzer
+# and then gives execution permissions to the run file called JackCompiler
 compile:
 	$(JAVAC) $(JAVACFLAGS) $(SRCS)
 	chmod +x $(EXEC)
