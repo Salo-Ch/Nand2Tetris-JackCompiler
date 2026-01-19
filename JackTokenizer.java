@@ -76,7 +76,7 @@ public class JackTokenizer {
 
         while ((c = getNextChar()) != null) {
             if (c == '\n')
-                currentLine++;
+                increaseLine();
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
                     stringVal = token;
@@ -100,7 +100,7 @@ public class JackTokenizer {
                     this.token = token;
                     return true;
                 } catch (NumberFormatException e) {
-                    throw new CompilationException(String.format("'%s' is not a number", token), currentLine);
+                    throw new CompilationException(String.format("'%s' is not a number", token));
                 }
             }
             else if (KEYWORDS.containsKey(token)) {
@@ -119,12 +119,8 @@ public class JackTokenizer {
         return false;
     }
 
-    // public TokenType getTokenType() {
-    //     return tokenType;
-    // }
-
-    public int getCurrentLine() {
-        return currentLine;
+    private void increaseLine() {
+        CompilationException.currentLine = ++currentLine;
     }
 
     /**
@@ -153,7 +149,7 @@ public class JackTokenizer {
         else if (isValidChar(c))
             tokenType = null;
         else
-            throw new CompilationException("Invalid character: " + c, currentLine);
+            throw new CompilationException("Invalid character: " + c);
         return c;
     }
 
@@ -179,7 +175,7 @@ public class JackTokenizer {
                         inAPIBlockComment = false;
                     }
                     else
-                        throw new CompilationException("Unexpected */", currentLine);
+                        throw new CompilationException("Unexpected */");
                 } else
                     trailingSlash = true;
                 trailingAst = false;
@@ -212,8 +208,8 @@ public class JackTokenizer {
                     if (inNormalComment)
                         inNormalComment = false;
                     if (inBlockComment)
-                        throw new CompilationException("Block comment not closed", currentLine);
-                    currentLine++;
+                        throw new CompilationException("Block comment not closed");
+                    increaseLine();
                 }
                 continue;
             }

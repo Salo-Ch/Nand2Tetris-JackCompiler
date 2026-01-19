@@ -325,27 +325,28 @@ public class CompilationEngine {
             ) {
                 process(TokenType.KEYWORD);
             } else {
-                throw new CompilationException("Expected type", tokenizer.getCurrentLine());
+                throw new CompilationException("Expected type");
             }
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             process(TokenType.IDENTIFIER);
         }
         else {
-            throw new CompilationException("Expected type", tokenizer.getCurrentLine());
+            throw new CompilationException("Expected type");
         }
     }
 
     private void process(TokenType type) throws IOException, CompilationException {
         if (tokenizer.tokenType != type) {
-            throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), tokenizer.token, tokenizer.tokenType), tokenizer.getCurrentLine());
+            throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), tokenizer.token, tokenizer.tokenType));
         }
         writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), tokenizer.token);
         tokenizer.advance();
     }
     private void process(String str) throws IOException, CompilationException {
         if (!str.equals(tokenizer.token)) {
-            throw new CompilationException(String.format("Expected %s, got %s", str, tokenizer.token), tokenizer.getCurrentLine());
+            System.err.println(tokenizer.token);
+            throw new CompilationException(String.format("Expected %s, got %s", str, tokenizer.token));
         }
         writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), str);
         tokenizer.advance();

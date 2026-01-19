@@ -34,7 +34,7 @@ public class SymbolTable {
             if(entry.name == name)
                 return entry;
         }
-        throw new CompilationException(String.format("Variable %s not declared", name), 10); //TODO change that
+        throw new CompilationException(String.format("Variable %s not declared", name));
     }
 
     private List<SymbolTableEntry> getTable(VarKind kind) {
