@@ -51,16 +51,6 @@ public class CompilationEngine {
     private void compileClassVarDec() throws IOException, CompilationException {
         writeXMLTag("classVarDec", true);
         indent++;
-
-        VarKind kind;
-
-        // if (tokenizer.tokenType == TokenType.KEYWORD && tokenizer.keyword == Keyword.FIELD)
-        //     kind = VarKind.FIELD;
-        // else if (tokenizer.tokenType == TokenType.KEYWORD && tokenizer.keyword == Keyword.STATIC)
-        //     kind = VarKind.STATIC;
-        // else
-        //     throw new CompilationException("Expected field / static")
-
         compileType();
         process(TokenType.IDENTIFIER);
         while (tokenIsChar(',')) {
