@@ -67,7 +67,7 @@ public class JackTokenizer {
             return false;
 
         if (tokenType == TokenType.SYMBOL) {
-            this.token = new Token<Character>(tokenType, firstChar.toString(), firstChar);
+            this.token = new Token(tokenType, firstChar.toString(), firstChar);
             return true;
         }
 
@@ -79,7 +79,7 @@ public class JackTokenizer {
                 increaseLine();
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
-                    this.token = new Token<String>(tokenType, token, token);
+                    this.token = new Token(tokenType, token, token);
                     return true;
                 }
                 else {
@@ -95,8 +95,7 @@ public class JackTokenizer {
             chars.addFirst(c);
             if (tokenType == TokenType.INT_CONST) {
                 try {
-                    int intVal = Integer.parseInt(token);
-                    this.token = new Token<Integer>(tokenType, token, intVal);
+                    this.token = new Token(tokenType, token, Integer.parseInt(token));
                     return true;
                 } catch (NumberFormatException e) {
                     throw new CompilationException(String.format("'%s' is not a number", token));
@@ -105,12 +104,12 @@ public class JackTokenizer {
             else if (KEYWORDS.containsKey(token)) {
                 tokenType = TokenType.KEYWORD;
                 Keyword keyword = KEYWORDS.get(token);
-                this.token = new Token<Keyword>(tokenType, token, keyword);
+                this.token = new Token(tokenType, token, keyword);
                 return true;
             }
             else {
                 tokenType = TokenType.IDENTIFIER;
-                this.token = new Token<String>(tokenType, token, token);
+                this.token = new Token(tokenType, token, token);
                 return true;
             }
         }
