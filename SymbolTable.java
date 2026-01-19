@@ -38,7 +38,7 @@ public class SymbolTable {
     }
 
     private List<SymbolTableEntry> getTable(VarKind kind) {
-        if (kind == VarKind.FIELD || kind == VarKind.FIELD)
+        if (kind == VarKind.FIELD || kind == VarKind.STATIC)
             return classLevelTable;
         else
             return methodLevelTable;
