@@ -40,13 +40,14 @@ public class JackTokenizer {
     private BufferedReader reader;
 
     TokenType tokenType;
+    private Token token;
 
-    String token;
-    Keyword keyword;
-    char symbol;
-    String identifier;
-    int intVal;
-    String stringVal;
+    // String token;
+    // Keyword keyword;
+    // char symbol;
+    // String identifier;
+    // int intVal;
+    // String stringVal;
 
     private Deque<Character> chars;
 
@@ -66,8 +67,7 @@ public class JackTokenizer {
             return false;
 
         if (tokenType == TokenType.SYMBOL) {
-            symbol = firstChar;
-            this.token = firstChar.toString();
+            this.token = new Token(tokenType, firstChar.toString(), firstChar);
             return true;
         }
 
@@ -79,8 +79,7 @@ public class JackTokenizer {
                 increaseLine();
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
-                    stringVal = token;
-                    this.token = token;
+                    this.token = new Token(tokenType, token, token);
                     return true;
                 }
                 else {
@@ -96,8 +95,7 @@ public class JackTokenizer {
             chars.addFirst(c);
             if (tokenType == TokenType.INT_CONST) {
                 try {
-                    intVal = Integer.parseInt(token);
-                    this.token = token;
+                    this.token = new Token(tokenType, token, Integer.parseInt(token));
                     return true;
                 } catch (NumberFormatException e) {
                     throw new CompilationException(String.format("'%s' is not a number", token));
@@ -105,18 +103,21 @@ public class JackTokenizer {
             }
             else if (KEYWORDS.containsKey(token)) {
                 tokenType = TokenType.KEYWORD;
-                keyword = KEYWORDS.get(token);
-                this.token = token;
+                Keyword keyword = KEYWORDS.get(token);
+                this.token = new Token(tokenType, token, keyword);
                 return true;
             }
             else {
                 tokenType = TokenType.IDENTIFIER;
-                identifier = token;
-                this.token = token;
+                this.token = new Token(tokenType, token, token);
                 return true;
             }
         }
         return false;
+    }
+
+    public Token getToken() {
+        return token;
     }
 
     private void increaseLine() {
