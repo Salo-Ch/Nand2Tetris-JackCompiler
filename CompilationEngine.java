@@ -331,19 +331,23 @@ public class CompilationEngine {
         }
     }
 
-    private void process(TokenType type) throws IOException, CompilationException {
-        if (tokenizer.tokenType != type) {
-            throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), tokenizer.token, tokenizer.tokenType), tokenizer.getCurrentLine());
+    private <T> Token<T> process(TokenType type) throws IOException, CompilationException {
+        Token token = tokenizer.getToken();
+        if (token.type != type) {
+            throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), token.literal, token.type));
         }
-        writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), tokenizer.token);
+        writeXMLOneLiner(TYPE_LABELS.get(token.type), token.literal);
         tokenizer.advance();
+        return token;
     }
-    private void process(String str) throws IOException, CompilationException {
-        if (!str.equals(tokenizer.token)) {
-            throw new CompilationException(String.format("Expected %s, got %s", str, tokenizer.token), tokenizer.getCurrentLine());
+    private <T> Token<T> process(T val) throws IOException, CompilationException {
+        Token token = tokenizer.getToken();
+        if (!token.value.equals(val)) {
+            throw new CompilationException(String.format("Expected %s, got %s", val.toString(), token.literal));
         }
-        writeXMLOneLiner(TYPE_LABELS.get(tokenizer.tokenType), str);
+        writeXMLOneLiner(TYPE_LABELS.get(token.type), val.toString());
         tokenizer.advance();
+        return token;
     }
 
     private void writeIndent() throws IOException {
