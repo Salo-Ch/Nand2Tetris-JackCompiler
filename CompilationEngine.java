@@ -27,7 +27,7 @@ public class CompilationEngine {
         writeXMLTag("class", true);
         indent++;
         process("class");
-        process(TokenType.IDENTIFIER); //TODO Classname
+        process(TokenType.IDENTIFIER) //TODO Classname
         process("{");
         while (tokenizer.tokenType == TokenType.KEYWORD && (
             tokenizer.keyword == Keyword.FIELD ||
@@ -51,11 +51,23 @@ public class CompilationEngine {
         writeXMLTag("classVarDec", true);
         indent++;
 
-        writeXMLOneLiner("kind", tokenizer.keyword.toString().toLowerCase());
+        VarKind kind;
 
-        process(TokenType.KEYWORD);
+        if (tokenizer.tokenType == TokenType.KEYWORD && tokenizer.keyword == Keyword.FIELD)
+            kind = VarKind.FIELD;
+        else if (tokenizer.tokenType == TokenType.KEYWORD && tokenizer.keyword == Keyword.STATIC)
+            kind = VarKind.STATIC;
+        else
+            throw new CompilationException("Expected field / static")
+
         compileType();
-        process(TokenType.IDENTIFIER); //TODO VarDec
+        if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+            
+            symbolTable.addEntry(kind, null, null);
+        }
+        else
+            throw new CompilationException("Expected var name");
+
         while (tokenizer.token.equals(",")) {
             process(",");
             process(TokenType.IDENTIFIER); //TODO VarDec
@@ -272,7 +284,7 @@ public class CompilationEngine {
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             try {
                 //This takes care of the first Identifier
-                compileSubroutineCall(); //TODO Check if sub then check if var
+                compileSubroutineCall(); //TODO Check if var then check if sub
             } catch (CompilationException e) {}    
             if (tokenizer.token.equals("[")) {
                 process("[");
