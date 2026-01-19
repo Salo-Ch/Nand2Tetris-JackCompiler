@@ -76,7 +76,7 @@ public class JackTokenizer {
 
         while ((c = getNextChar()) != null) {
             if (c == '\n')
-                currentLine++;
+                increaseLine();
             if (tokenType == TokenType.STRING_CONST) {
                 if (c == '"') {
                     this.token = new Token<String>(tokenType, token, token);
@@ -99,7 +99,7 @@ public class JackTokenizer {
                     this.token = new Token<Integer>(tokenType, token, intVal);
                     return true;
                 } catch (NumberFormatException e) {
-                    throw new CompilationException(String.format("'%s' is not a number", token), currentLine);
+                    throw new CompilationException(String.format("'%s' is not a number", token));
                 }
             }
             else if (KEYWORDS.containsKey(token)) {
@@ -151,7 +151,7 @@ public class JackTokenizer {
         else if (isValidChar(c))
             tokenType = null;
         else
-            throw new CompilationException("Invalid character: " + c, currentLine);
+            throw new CompilationException("Invalid character: " + c);
         return c;
     }
 
@@ -177,7 +177,7 @@ public class JackTokenizer {
                         inAPIBlockComment = false;
                     }
                     else
-                        throw new CompilationException("Unexpected */", currentLine);
+                        throw new CompilationException("Unexpected */");
                 } else
                     trailingSlash = true;
                 trailingAst = false;
@@ -210,8 +210,8 @@ public class JackTokenizer {
                     if (inNormalComment)
                         inNormalComment = false;
                     if (inBlockComment)
-                        throw new CompilationException("Block comment not closed", currentLine);
-                    currentLine++;
+                        throw new CompilationException("Block comment not closed");
+                    increaseLine();
                 }
                 continue;
             }

@@ -320,30 +320,43 @@ public class CompilationEngine {
             ) {
                 process(TokenType.KEYWORD);
             } else {
-                throw new CompilationException("Expected type", tokenizer.getCurrentLine());
+                throw new CompilationException("Expected type");
             }
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             process(TokenType.IDENTIFIER);
         }
         else {
-            throw new CompilationException("Expected type", tokenizer.getCurrentLine());
+            throw new CompilationException("Expected type");
         }
     }
 
+<<<<<<< HEAD
     private <T> Token<T> process(TokenType type) throws IOException, CompilationException {
         Token token = tokenizer.getToken();
         if (token.type != type) {
             throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), token.literal, token.type));
+=======
+    private void process(TokenType type) throws IOException, CompilationException {
+        if (tokenizer.tokenType != type) {
+            throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), tokenizer.token, tokenizer.tokenType));
+>>>>>>> 50c08db (Moved line count to CompilationException class)
         }
         writeXMLOneLiner(TYPE_LABELS.get(token.type), token.literal);
         tokenizer.advance();
         return token;
     }
+<<<<<<< HEAD
     private <T> Token<T> process(T val) throws IOException, CompilationException {
         Token token = tokenizer.getToken();
         if (!token.value.equals(val)) {
             throw new CompilationException(String.format("Expected %s, got %s", val.toString(), token.literal));
+=======
+    private void process(String str) throws IOException, CompilationException {
+        if (!str.equals(tokenizer.token)) {
+            System.err.println(tokenizer.token);
+            throw new CompilationException(String.format("Expected %s, got %s", str, tokenizer.token));
+>>>>>>> 50c08db (Moved line count to CompilationException class)
         }
         writeXMLOneLiner(TYPE_LABELS.get(token.type), val.toString());
         tokenizer.advance();
