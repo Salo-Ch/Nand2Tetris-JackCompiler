@@ -10,4 +10,9 @@ public class SymbolTableEntry {
         this.name = name;
         this.index = index;
     }
+
+    @Override
+    public String toString() {
+        return kind.toString() + " " + type + " " + name + " " + Integer.toString(index);
+    }
 }

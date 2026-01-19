@@ -1,5 +1,6 @@
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Map;
 
 public class CompilationEngine {
@@ -46,18 +47,36 @@ public class CompilationEngine {
         process('}');
         indent--;
         writeXMLTag("class", false);
+
+        System.out.println(symbolTable.toString()); //TODO Remove
     }    
     
     private void compileClassVarDec() throws IOException, CompilationException {
         writeXMLTag("classVarDec", true);
         indent++;
-        compileType();
-        process(TokenType.IDENTIFIER);
+        Token kindToken = process(TokenType.KEYWORD);
+        VarKind kind;
+        if (kindToken.value == Keyword.FIELD)
+            kind = VarKind.FIELD;
+        else if (kindToken.value == Keyword.STATIC)
+            kind = VarKind.STATIC;
+        else
+            throw new CompilationException(String.format("%s not valid variable kind (expected field or static)", kindToken.literal));
+
+        Token type = compileType();
+        ArrayList<Token> identifiers = new ArrayList<>();
+        identifiers.add(process(TokenType.IDENTIFIER));
+
         while (tokenIsChar(',')) {
             process(',');
-            process(TokenType.IDENTIFIER);
-        }    
+            identifiers.add(process(TokenType.IDENTIFIER));
+        }
         process(';');
+
+        for (Token token: identifiers) {
+            symbolTable.addEntry(kind, type.literal, (String)token.value);
+        }
+
         indent--;
         writeXMLTag("classVarDec", false);
     }    
@@ -314,7 +333,8 @@ public class CompilationEngine {
         process(')');
     }
 
-    private void compileType() throws IOException, CompilationException {
+    private Token compileType() throws IOException, CompilationException {
+        Token token = tokenizer.getToken();
         if (tokenizer.tokenType == TokenType.KEYWORD) {
             if (tokenValue() instanceof Keyword keyword && (
                 keyword == Keyword.INT ||
@@ -332,6 +352,7 @@ public class CompilationEngine {
         else {
             throw new CompilationException("Expected type");
         }
+        return token;
     }
 
     private Token process(TokenType type) throws IOException, CompilationException {

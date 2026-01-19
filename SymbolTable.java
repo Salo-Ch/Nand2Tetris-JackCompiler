@@ -25,7 +25,7 @@ public class SymbolTable {
         table.add(new SymbolTableEntry(kind, type, name, index));
     }
 
-    public SymbolTableEntry getVariable(String name) throws CompilationException {
+    public SymbolTableEntry getEntry(String name) throws CompilationException {
         for(SymbolTableEntry entry: methodLevelTable) {
             if(entry.name == name)
                 return entry;
@@ -42,5 +42,18 @@ public class SymbolTable {
             return classLevelTable;
         else
             return methodLevelTable;
+    }
+
+    @Override
+    public String toString() {
+        String s = "Class level table:\n";
+        for (SymbolTableEntry entry: classLevelTable) {
+            s += "  " + entry.toString() + '\n';
+        }
+        s += "Method level table:\n";
+        for (SymbolTableEntry entry: methodLevelTable) {
+            s += "  " + entry.toString() + '\n';
+        }
+        return s;
     }
 }
