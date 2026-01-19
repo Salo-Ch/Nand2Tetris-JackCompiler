@@ -27,7 +27,7 @@ public class CompilationEngine {
         writeXMLTag("class", true);
         indent++;
         process("class");
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO Classname
         process("{");
         while (tokenizer.tokenType == TokenType.KEYWORD && (
             tokenizer.keyword == Keyword.FIELD ||
@@ -55,10 +55,10 @@ public class CompilationEngine {
 
         process(TokenType.KEYWORD);
         compileType();
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO VarDec
         while (tokenizer.token.equals(",")) {
             process(",");
-            process(TokenType.IDENTIFIER);
+            process(TokenType.IDENTIFIER); //TODO VarDec
         }    
         process(";");
         indent--;
@@ -74,7 +74,7 @@ public class CompilationEngine {
         } catch (CompilationException ce) {
             compileType();
         }
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO SubroutineDec
         process("(");
         compileParameterList();
         process(")");
@@ -93,11 +93,11 @@ public class CompilationEngine {
             empty = true;
         }
         if (!empty) {
-            process(TokenType.IDENTIFIER);
+            process(TokenType.IDENTIFIER); //TODO ParamDec
             while (tokenizer.token.equals(",")) {
                 process(",");
                 compileType();
-                process(TokenType.IDENTIFIER);
+                process(TokenType.IDENTIFIER); //TODO ParamDec
             }
         }
         indent--;
@@ -122,10 +122,10 @@ public class CompilationEngine {
         indent++;
         process("var");
         compileType();
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO VarDec
         while (tokenizer.token.equals(",")) {
             process(",");
-            process(TokenType.IDENTIFIER);
+            process(TokenType.IDENTIFIER); //TODO VarDec
         }
         process(";");
         indent--;
@@ -157,7 +157,7 @@ public class CompilationEngine {
         writeXMLTag("letStatement", true);
         indent++;
         process("let");
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO VarDec
         if (tokenizer.token.equals("[")) {
             process("[");
             compileExpression();
@@ -272,7 +272,7 @@ public class CompilationEngine {
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             try {
                 //This takes care of the first Identifier
-                compileSubroutineCall();
+                compileSubroutineCall(); //TODO Check if sub then check if var
             } catch (CompilationException e) {}    
             if (tokenizer.token.equals("[")) {
                 process("[");
@@ -306,10 +306,10 @@ public class CompilationEngine {
     }
     
     private void compileSubroutineCall() throws IOException, CompilationException {
-        process(TokenType.IDENTIFIER);
+        process(TokenType.IDENTIFIER); //TODO SubCall or Class
         if (tokenizer.token.equals(".")) {
             process(".");
-            process(TokenType.IDENTIFIER);
+            process(TokenType.IDENTIFIER); //TODO SubCall
         }
         process("(");
         compileExpressionList();
@@ -329,7 +329,7 @@ public class CompilationEngine {
             }
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
-            process(TokenType.IDENTIFIER);
+            process(TokenType.IDENTIFIER); //TODO Class
         }
         else {
             throw new CompilationException("Expected type");
