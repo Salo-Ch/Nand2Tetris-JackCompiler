@@ -35,16 +35,16 @@ public class JackCompiler {
     
     private static void writeXML(Path path) {
         String outputName = path.getFileName().toString();
-        outputName = outputName.substring(0, outputName.length() - 5) + ".xml";
+        outputName = outputName.substring(0, outputName.length() - 5);
         try (
             BufferedReader reader = Files.newBufferedReader(path);
-            BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName));
+            BufferedWriter writer = Files.newBufferedWriter(path.resolveSibling(outputName + ".vm"));
         ) {
             CompilationException.currentFile = path.getFileName().toString();
             JackTokenizer tokenizer = new JackTokenizer(reader);
             tokenizer.advance();
             CompilationEngine engine = new CompilationEngine(writer, tokenizer);
-            engine.compileClass();
+            engine.compileClass(outputName);
         } catch (Exception e) {
             e.printStackTrace();
         }

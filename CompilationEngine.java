@@ -7,6 +7,8 @@ public class CompilationEngine {
     private BufferedWriter writer;
     private JackTokenizer tokenizer;
     private SymbolTable symbolTable;
+
+    private String className;
     
     private int indent = 0;
     
@@ -16,17 +18,36 @@ public class CompilationEngine {
         TokenType.IDENTIFIER, "identifier",
         TokenType.INT_CONST, "integerConstant",
         TokenType.STRING_CONST, "stringConstant"
-    );    
+    );
+
+    private static final Map<VarKind, String> VAR_TO_SEGMENT = Map.of(
+        VarKind.ARGUMENT, "argument",
+        VarKind.FIELD, "this",
+        VarKind.LOCAL, "local",
+        VarKind.STATIC, "static"
+    );
+
+    private static final Map<Character, String> OP_TO_VMFUNC = Map.of(
+        '+', "add",
+        '-', "sub",
+        '*', "Math.multiply",
+        '/', "Math.divide",
+        '&', "and",
+        '|', "or",
+        '<', "lt",
+        '>', "gt",
+        '=', "eq"
+    );
     
-    public CompilationEngine(BufferedWriter writer, JackTokenizer tokenizer) throws Exception {
+    public CompilationEngine(BufferedWriter writer, JackTokenizer tokenizer) {
         this.writer = writer;
         this.tokenizer = tokenizer;
-        this.symbolTable = new SymbolTable();
     }    
-
-    public void compileClass() throws IOException, CompilationException {
-        writeXMLTag("class", true);
-        indent++;
+    
+    public void compileClass(String className) throws IOException, CompilationException {
+        this.className = className;
+        this.symbolTable = new SymbolTable();
+        
         process(Keyword.CLASS);
         process(TokenType.IDENTIFIER);
         process('{');
@@ -45,13 +66,9 @@ public class CompilationEngine {
             compileSubroutineDec();
         }    
         process('}');
-        indent--;
-        writeXMLTag("class", false);
     }    
     
     private void compileClassVarDec() throws IOException, CompilationException {
-        writeXMLTag("classVarDec", true);
-        indent++;
         Token kindToken = process(TokenType.KEYWORD);
         VarKind kind;
         if (kindToken.value == Keyword.FIELD)
@@ -74,15 +91,9 @@ public class CompilationEngine {
         for (Token token: identifiers) {
             symbolTable.addEntry(kind, type.literal, (String)token.value);
         }
-
-        indent--;
-        writeXMLTag("classVarDec", false);
     }    
     
     private void compileSubroutineDec() throws IOException, CompilationException {
-        writeXMLTag("subroutineDec", true);
-        indent++;
-
         symbolTable.clearMethodLevelTable();
         
         if (tokenizer.tokenType == TokenType.KEYWORD && (
@@ -105,8 +116,6 @@ public class CompilationEngine {
         compileParameterList();
         process(')');
         compileSubroutineBody();
-        indent--;
-        writeXMLTag("subroutineDec", false);
     }
 
     private void compileParameterList() throws IOException, CompilationException {
@@ -255,48 +264,49 @@ public class CompilationEngine {
     }    
 
     private void compileReturn() throws IOException, CompilationException {
-        writeXMLTag("returnStatement", true);
-        indent++;
         process(Keyword.RETURN);
         if (!tokenIsChar(';')) {
             compileExpression();
         }    
         process(';');
-        indent--;
-        writeXMLTag("returnStatement", false);
     }    
 
     private void compileExpression() throws IOException, CompilationException {
-        writeXMLTag("expression", true);
-        indent++;
         compileTerm();
-        while (tokenValue() instanceof Character symbol && (
-            symbol == '+' || symbol == '-' ||
-            symbol == '*' || symbol == '/' ||
-            symbol == '&' || symbol == '|' ||
-            symbol == '<' || symbol == '>' ||
-            symbol == '='
-        )) {
+        while (tokenValue() instanceof Character symbol && OP_TO_VMFUNC.containsKey(symbol)) {
             process(TokenType.SYMBOL);
             compileTerm();
+            writeLine(OP_TO_VMFUNC.get(symbol));
         }
-        indent--;
-        writeXMLTag("expression", false);
     }    
 
     private void compileTerm() throws IOException, CompilationException {
-        writeXMLTag("term", true);
-        indent++;
-        if (
-            tokenizer.tokenType == TokenType.INT_CONST ||
-            tokenizer.tokenType == TokenType.STRING_CONST || (
-            tokenValue() instanceof Keyword keyword && ( //Looks inconsistent here, but it's easy shorthand
-                keyword == Keyword.TRUE ||    
-                keyword == Keyword.FALSE ||
-                keyword == Keyword.NULL ||
-                keyword == Keyword.THIS
-        ))) {
+        if (tokenizer.tokenType == TokenType.INT_CONST) {
+            String literal = process(TokenType.INT_CONST).literal;
+            writeLine("push constant " + literal);
+        }
+        else if (tokenizer.tokenType == TokenType.STRING_CONST) {
             process(tokenizer.tokenType);
+        }
+        else if (tokenValue() instanceof Keyword keyword && (
+            keyword == Keyword.TRUE ||    
+            keyword == Keyword.FALSE ||
+            keyword == Keyword.NULL ||
+            keyword == Keyword.THIS
+        )) {
+            process(tokenizer.tokenType);
+            switch (keyword) {
+                case Keyword.TRUE:
+                    writeLine("push constant 1");
+                    writeLine("neg");
+                    break;
+                case Keyword.FALSE, Keyword.NULL:
+                    writeLine("push constant 0");
+                case Keyword.THIS:
+                    writeLine("push pointer 0");
+                default:
+                    break;
+            }
         }
         else if (tokenIsChar('(')) {
             process('(');
@@ -306,7 +316,11 @@ public class CompilationEngine {
         else if (tokenValue() instanceof Character symbol && (
             symbol == '~' || symbol == '-'
         )) {
-            process(TokenType.SYMBOL);
+            process(tokenizer.tokenType);
+            if (symbol == '~')
+                writeLine("not");
+            else
+                writeLine("neg");
             compileTerm();
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
@@ -321,7 +335,7 @@ public class CompilationEngine {
             }
             
             if (isVar) {
-                //Do stuff with the entry here
+                writeLine("push " + getVarReference(entry));
                 process(TokenType.IDENTIFIER);
             } else {
                 compileSubroutineCall();
@@ -333,9 +347,6 @@ public class CompilationEngine {
                 process(']');
             }
         }
-
-        indent--;
-        writeXMLTag("term", false);
     }
 
     private int compileExpressionList() throws IOException, CompilationException {
@@ -402,12 +413,15 @@ public class CompilationEngine {
         return token;
     }
 
+    private String getVarReference(SymbolTableEntry entry) {
+        return VAR_TO_SEGMENT.get(entry.kind) + " " + Integer.toString(entry.index);
+    }
+
     private Token process(TokenType type) throws IOException, CompilationException {
         Token token = tokenizer.getToken();
         if (token.type != type) {
             throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), token.literal, token.type));
         }
-        writeXMLOneLiner(TYPE_LABELS.get(token.type), token.literal);
         tokenizer.advance();
         return token;
     }
@@ -416,7 +430,6 @@ public class CompilationEngine {
         if (!token.value.equals(value)) {
             throw new CompilationException(String.format("Expected %s, got %s", value.toString(), token.literal));
         }
-        writeXMLOneLiner(TYPE_LABELS.get(token.type), value.toString());
         tokenizer.advance();
         return token;
     }
@@ -440,12 +453,13 @@ public class CompilationEngine {
         writer.write(String.format("<%s%s>\n", (open) ? "" : "/", label));
     }
 
-    private void writeXMLOneLiner(String label, String data) throws IOException {
-        writeIndent();
-        data = data.replace("&", "&amp;");
-        data = data.replace("<", "&lt;");
-        data = data.replace(">", "&gt;");
-        data = data.replace("\"", "&quot;");
-        writer.write(String.format("<%s> %s </%s>\n", label, data, label));
+    private void writeLine(String line) throws IOException {
+        writeLine(line, true);
+    }
+    private void writeLine(String line, boolean indent) throws IOException {
+        if (indent)
+            writer.write('\t' + line + '\n');
+        else
+            writer.write(line + '\n');
     }
 }

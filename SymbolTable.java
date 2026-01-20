@@ -34,13 +34,13 @@ public class SymbolTable {
     public SymbolTableEntry getEntry(String name) throws CompilationException {
         for(SymbolTableEntry entry: methodLevelTable) {
             if(entry.name.equals(name)) {
-                System.out.println(entry.toString());
+                // System.out.println(entry.toString());
                 return entry;
             }
         }
         for(SymbolTableEntry entry: classLevelTable) {
             if(entry.name.equals(name)) {
-                System.out.println(entry.toString());
+                // System.out.println(entry.toString());
                 return entry;
             }
         }
