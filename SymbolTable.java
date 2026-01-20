@@ -47,6 +47,15 @@ public class SymbolTable {
         throw new CompilationException(String.format("Variable %s not declared", name));
     }
 
+    public int getFieldCount() {
+        int fieldCount = 0;
+        for (var entry : classLevelTable) {
+            if (entry.kind == VarKind.FIELD)
+                fieldCount++;
+        }
+        return fieldCount;
+    }
+
     public void createMethodTable() {
         indices.put(VarKind.ARGUMENT,0);
         indices.put(VarKind.LOCAL,0);

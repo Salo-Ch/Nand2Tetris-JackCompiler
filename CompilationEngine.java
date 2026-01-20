@@ -95,7 +95,8 @@ public class CompilationEngine {
             tokenValue() == Keyword.METHOD
         )) {
             subrType = (Keyword)process(TokenType.KEYWORD).value;
-        } else {
+        }
+        else {
             throw new CompilationException(String.format("Expected constructor / function / method, got %s", tokenizer.getToken().literal));
         }
         //Parsing actual type
@@ -120,6 +121,16 @@ public class CompilationEngine {
 
         //Compiling subroutine declaration
         writeLine(String.format("function %s.%s %d", className, name, numVars), false);
+
+        if (subrType == Keyword.CONSTRUCTOR) {
+            writeLine("push constant " + Integer.toString(symbolTable.getFieldCount()));
+            writeLine("call Memory.alloc 1");
+            writeLine("pop pointer 0");
+        }
+        else if (subrType == Keyword.METHOD) {
+            writeLine("push argument 0");
+            writeLine("pop pointer 0");
+        }
 
         //Compiling the rest of the subroutine body
         compileStatements();
@@ -228,7 +239,7 @@ public class CompilationEngine {
 
     private void compileWhile() throws IOException, CompilationException {
         int labelIndex = ++smntLblCount;
-        writeLine(String.format("label %s%dL1", className, labelIndex));
+        writeLine(String.format("label %s%dL1", className, labelIndex), false);
         process(Keyword.WHILE);
         process('(');
         compileExpression();
@@ -330,7 +341,8 @@ public class CompilationEngine {
             if (isVar) {
                 writeLine("push " + getVarReference(entry));
                 process(TokenType.IDENTIFIER);
-            } else {
+            }
+            else {
                 compileSubroutineCall();
             }
             
@@ -368,10 +380,12 @@ public class CompilationEngine {
         }
 
         String subName;
+        int argCount = 1; //If it's method or constructor, it has to pass this
         if (isVar) {
-            //Do stuff with the entry here
-            subName = ""; // ( v_v) I do not see it.
-        } else {
+            subName = entry.type;
+            writeLine("push " + getVarReference(entry));
+        }
+        else {
             //It's a class or subroutine
             subName = (String)identifier.value;
         }
@@ -380,12 +394,17 @@ public class CompilationEngine {
             process('.');
             String id2 = (String)process(TokenType.IDENTIFIER).value;
             subName += '.' + id2;
-        } else {
+            //If it passed 2 identifiers and is not a var, it's a class and therefore a function
+            if (!isVar)
+                argCount--;
+        }
+        else {
             subName = className + '.' + subName;
+            writeLine("push pointer 0");
         }
 
         process('(');
-        int argCount = compileExpressionList();
+        argCount += compileExpressionList();
         process(')');
 
         writeLine("call " + subName + " " + argCount);
