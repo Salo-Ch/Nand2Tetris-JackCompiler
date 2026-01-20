@@ -12,10 +12,10 @@ public class SymbolTable {
         classLevelTable = new ArrayList<>();
         methodLevelTable = new ArrayList<>();
         indices = new HashMap<>();
-        indices.put(VarKind.ARGUMENT, 0);
         indices.put(VarKind.FIELD, 0);
-        indices.put(VarKind.LOCAL, 0);
         indices.put(VarKind.STATIC, 0);
+        indices.put(VarKind.LOCAL, 0);
+        indices.put(VarKind.ARGUMENT, 0);
     }
 
     public void addEntry(VarKind kind, String type, String name) {
@@ -47,7 +47,9 @@ public class SymbolTable {
         throw new CompilationException(String.format("Variable %s not declared", name));
     }
 
-    public void clearMethodLevelTable() {
+    public void createMethodTable() {
+        indices.put(VarKind.ARGUMENT,0);
+        indices.put(VarKind.LOCAL,0);
         methodLevelTable.clear();
     }
 

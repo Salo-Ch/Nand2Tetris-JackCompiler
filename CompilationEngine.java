@@ -22,8 +22,8 @@ public class CompilationEngine {
     private static final Map<Character, String> OP_TO_VMFUNC = Map.of(
         '+', "add",
         '-', "sub",
-        '*', "Math.multiply",
-        '/', "Math.divide",
+        '*', "call Math.multiply 2",
+        '/', "call Math.divide 2",
         '&', "and",
         '|', "or",
         '<', "lt",
@@ -86,7 +86,7 @@ public class CompilationEngine {
     }    
     
     private void compileSubroutineDec() throws IOException, CompilationException {
-        symbolTable.clearMethodLevelTable();
+        symbolTable.createMethodTable();
         //Parsing "kind" (METHOD / FUNCTION / CONSTRUCTOR)
         Keyword subrType;
         if (tokenizer.tokenType == TokenType.KEYWORD && (
@@ -115,8 +115,7 @@ public class CompilationEngine {
         //Parsing arguments
         int numVars = 0;
         while (tokenValue() == Keyword.VAR) {
-            compileVarDec();
-            numVars++;
+            numVars += compileVarDec();
         }
 
         //Compiling subroutine declaration
@@ -148,7 +147,8 @@ public class CompilationEngine {
         }
     }
 
-    private void compileVarDec() throws IOException, CompilationException {
+    private int compileVarDec() throws IOException, CompilationException {
+        int varsDeclared = 1;
         process(Keyword.VAR);
         Token type = compileType();
         ArrayList<Token> identifiers = new ArrayList<>();
@@ -156,12 +156,14 @@ public class CompilationEngine {
         while (tokenIsChar(',')) {
             process(',');
             identifiers.add(process(TokenType.IDENTIFIER));
+            varsDeclared++;
         }
         process(';');
 
         for (Token identifier: identifiers) {
             symbolTable.addEntry(VarKind.LOCAL, type.literal, (String)identifier.value);
         }
+        return varsDeclared;
     }
 
     private void compileStatements() throws IOException, CompilationException {
@@ -206,14 +208,14 @@ public class CompilationEngine {
 
         writeLine("not");
         int labelIndex = ++smntLblCount;
-        writeLine(String.format("if-goto IF%dL1%s", labelIndex, className));
+        writeLine(String.format("if-goto %s%dL1", className, labelIndex));
 
         process('{');
         compileStatements();
         process('}');
 
-        writeLine(String.format("goto IF%dL2%s", labelIndex, className));
-        writeLine(String.format("label IF%dL1%s", labelIndex, className), false);
+        writeLine(String.format("goto %s%dL2", className, labelIndex));
+        writeLine(String.format("label %s%dL1", className, labelIndex), false);
 
         if (tokenValue() == Keyword.ELSE) {
             process(Keyword.ELSE);
@@ -221,26 +223,26 @@ public class CompilationEngine {
             compileStatements();
             process('}');
         }
-        writeLine(String.format("label IF%dL2%s", labelIndex, className), false);
+        writeLine(String.format("label %s%dL2", className, labelIndex), false);
     }    
 
     private void compileWhile() throws IOException, CompilationException {
         int labelIndex = ++smntLblCount;
-        writeLine(String.format("label WHILE%dL1%s", labelIndex, className), false);
+        writeLine(String.format("label %s%dL1", className, labelIndex));
         process(Keyword.WHILE);
         process('(');
         compileExpression();
         process(')');
 
         writeLine("not");
-        writeLine(String.format("if-goto WHILE%dL2%s", labelIndex, className));
+        writeLine(String.format("if-goto %s%dL2", className, labelIndex));
 
         process('{');
         compileStatements();
         process('}');
 
-        writeLine(String.format("goto WHILE%dL1%s", labelIndex, className));
-        writeLine(String.format("label WHILE%dL2%s", labelIndex, className), false);
+        writeLine(String.format("goto %s%dL1", className, labelIndex));
+        writeLine(String.format("label %s%dL2", className, labelIndex), false);
     }    
 
     private void compileDo() throws IOException, CompilationException {
@@ -308,11 +310,11 @@ public class CompilationEngine {
             symbol == '~' || symbol == '-'
         )) {
             process(symbol);
+            compileTerm();
             if (symbol == '~')
                 writeLine("not");
             else
                 writeLine("neg");
-            compileTerm();
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
             boolean isVar;
@@ -364,20 +366,29 @@ public class CompilationEngine {
         } catch (CompilationException ce) {
             isVar = false;
         }
-        
-        if (tokenIsChar('.')) {
-            process('.');
-            process(TokenType.IDENTIFIER);
-        }
-        process('(');
-        compileExpressionList();
-        process(')');
-        
+
+        String subName;
         if (isVar) {
             //Do stuff with the entry here
+            subName = ""; // ( v_v) I do not see it.
         } else {
             //It's a class or subroutine
+            subName = (String)identifier.value;
         }
+
+        if (tokenIsChar('.')) {
+            process('.');
+            String id2 = (String)process(TokenType.IDENTIFIER).value;
+            subName += '.' + id2;
+        } else {
+            subName = className + '.' + subName;
+        }
+
+        process('(');
+        int argCount = compileExpressionList();
+        process(')');
+
+        writeLine("call " + subName + " " + argCount);
     }
 
     private Token compileType() throws IOException, CompilationException {
