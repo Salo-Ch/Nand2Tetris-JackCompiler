@@ -10,7 +10,8 @@ public class CompilationEngine {
 
     private String className;
     
-    private int smntLblCount = 0;
+    private int ifLblCount = -1;
+    private int whileLblCount = -1;
 
     private static final Map<VarKind, String> VAR_TO_SEGMENT = Map.of(
         VarKind.ARGUMENT, "argument",
@@ -217,16 +218,16 @@ public class CompilationEngine {
         compileExpression();
         process(')');
 
-        writeLine("not");
-        int labelIndex = ++smntLblCount;
-        writeLine(String.format("if-goto %s%dL1", className, labelIndex));
+        int labelIndex = ++ifLblCount;
+        writeLine(String.format("if-goto IF_TRUE%d", labelIndex));
+        writeLine(String.format("goto IF_FALSE%d", labelIndex));
+        writeLine(String.format("label IF_TRUE%d", labelIndex), false);
 
         process('{');
         compileStatements();
         process('}');
 
-        writeLine(String.format("goto %s%dL2", className, labelIndex));
-        writeLine(String.format("label %s%dL1", className, labelIndex), false);
+        writeLine(String.format("label IF_FALSE%d", labelIndex), false);
 
         if (tokenValue() == Keyword.ELSE) {
             process(Keyword.ELSE);
@@ -234,26 +235,25 @@ public class CompilationEngine {
             compileStatements();
             process('}');
         }
-        writeLine(String.format("label %s%dL2", className, labelIndex), false);
     }    
 
     private void compileWhile() throws IOException, CompilationException {
-        int labelIndex = ++smntLblCount;
-        writeLine(String.format("label %s%dL1", className, labelIndex), false);
+        int labelIndex = ++whileLblCount;
+        writeLine(String.format("label WHILE_EXP%s", labelIndex), false);
         process(Keyword.WHILE);
         process('(');
         compileExpression();
         process(')');
 
         writeLine("not");
-        writeLine(String.format("if-goto %s%dL2", className, labelIndex));
+        writeLine(String.format("if-goto WHILE_END%s", labelIndex));
 
         process('{');
         compileStatements();
         process('}');
 
-        writeLine(String.format("goto %s%dL1", className, labelIndex));
-        writeLine(String.format("label %s%dL2", className, labelIndex), false);
+        writeLine(String.format("goto WHILE_EXP%s", labelIndex));
+        writeLine(String.format("label WHILE_END%s", labelIndex), false);
     }    
 
     private void compileDo() throws IOException, CompilationException {
@@ -301,13 +301,15 @@ public class CompilationEngine {
             process(keyword);
             switch (keyword) {
                 case Keyword.TRUE:
-                    writeLine("push constant 1");
-                    writeLine("neg");
+                    writeLine("push constant 0");
+                    writeLine("not");
                     break;
                 case Keyword.FALSE, Keyword.NULL:
                     writeLine("push constant 0");
+                    break; //Missing this break took away over an hour of my life. Never. Assume. Anything.
                 case Keyword.THIS:
                     writeLine("push pointer 0");
+                    break;
                 default:
                     break;
             }
