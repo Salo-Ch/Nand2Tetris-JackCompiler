@@ -3,10 +3,10 @@ import java.util.HashMap;
 import java.util.List;
 
 public class SymbolTable {
-    List<SymbolTableEntry> classLevelTable;
-    List<SymbolTableEntry> methodLevelTable;
+    private List<SymbolTableEntry> classLevelTable;
+    private List<SymbolTableEntry> methodLevelTable;
 
-    HashMap<VarKind, Integer> indices;
+    private HashMap<VarKind, Integer> indices;
 
     public SymbolTable() {
         classLevelTable = new ArrayList<>();
@@ -45,6 +45,10 @@ public class SymbolTable {
             }
         }
         throw new CompilationException(String.format("Variable %s not declared", name));
+    }
+
+    public void clearMethodLevelTable() {
+        methodLevelTable.clear();
     }
 
     @Override

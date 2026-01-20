@@ -82,7 +82,19 @@ public class CompilationEngine {
     private void compileSubroutineDec() throws IOException, CompilationException {
         writeXMLTag("subroutineDec", true);
         indent++;
-        process(TokenType.KEYWORD);
+
+        symbolTable.clearMethodLevelTable();
+        
+        if (tokenizer.tokenType == TokenType.KEYWORD && (
+            tokenValue() == Keyword.CONSTRUCTOR ||
+            tokenValue() == Keyword.FUNCTION ||
+            tokenValue() == Keyword.METHOD
+        )) {
+            process(TokenType.KEYWORD);
+        } else {
+            throw new CompilationException(String.format("Expected constructor / function / method, got %s", tokenizer.getToken().literal));
+        }
+
         try {
             process(Keyword.VOID);
         } catch (CompilationException ce) {
