@@ -19,29 +19,32 @@ public class SymbolTable {
     }
 
     public void addEntry(VarKind kind, String type, String name) {
-        List<SymbolTableEntry> table = getTable(kind);
+        List<SymbolTableEntry> table;
+        if (kind == VarKind.FIELD || kind == VarKind.STATIC)
+            table = classLevelTable;
+        else
+            table = methodLevelTable;
+
         int index = indices.get(kind);
         indices.put(kind, index+1);
         table.add(new SymbolTableEntry(kind, type, name, index));
+        // System.out.println(this.toString());
     }
 
     public SymbolTableEntry getEntry(String name) throws CompilationException {
         for(SymbolTableEntry entry: methodLevelTable) {
-            if(entry.name == name)
+            if(entry.name.equals(name)) {
+                System.out.println(entry.toString());
                 return entry;
+            }
         }
         for(SymbolTableEntry entry: classLevelTable) {
-            if(entry.name == name)
+            if(entry.name.equals(name)) {
+                System.out.println(entry.toString());
                 return entry;
+            }
         }
         throw new CompilationException(String.format("Variable %s not declared", name));
-    }
-
-    private List<SymbolTableEntry> getTable(VarKind kind) {
-        if (kind == VarKind.FIELD || kind == VarKind.STATIC)
-            return classLevelTable;
-        else
-            return methodLevelTable;
     }
 
     @Override

@@ -47,8 +47,6 @@ public class CompilationEngine {
         process('}');
         indent--;
         writeXMLTag("class", false);
-
-        System.out.println(symbolTable.toString()); //TODO Remove
     }    
     
     private void compileClassVarDec() throws IOException, CompilationException {
@@ -100,21 +98,27 @@ public class CompilationEngine {
     }
 
     private void compileParameterList() throws IOException, CompilationException {
-        boolean empty = false;
         writeXMLTag("parameterList", true);
         indent++;
+        ArrayList<String> types = new ArrayList<>();
         try {
-            compileType();
+            types.add(compileType().literal);
         } catch (CompilationException ce) {
-            empty = true;
+            indent--;
+            writeXMLTag("parameterList", false);
+            return;
         }
-        if (!empty) {
-            process(TokenType.IDENTIFIER);
-            while (tokenIsChar(',')) {
-                process(',');
-                compileType();
-                process(TokenType.IDENTIFIER); //TODO ParamDec
-            }
+        //I'm using two lists instead of something like a map
+        // to make sure the var order is preserved
+        ArrayList<Token> identifiers = new ArrayList<>();
+        identifiers.add(process(TokenType.IDENTIFIER));
+        while (tokenIsChar(',')) {
+            process(',');
+            types.add(compileType().literal);
+            identifiers.add(process(TokenType.IDENTIFIER));
+        }
+        for (int i = 0; i < identifiers.size(); i++) {
+            symbolTable.addEntry(VarKind.ARGUMENT, types.get(i), (String)identifiers.get(i).value);
         }
         indent--;
         writeXMLTag("parameterList", false);
@@ -137,13 +141,19 @@ public class CompilationEngine {
         writeXMLTag("varDec", true);
         indent++;
         process(Keyword.VAR);
-        compileType();
-        process(TokenType.IDENTIFIER);
+        Token type = compileType();
+        ArrayList<Token> identifiers = new ArrayList<>();
+        identifiers.add(process(TokenType.IDENTIFIER));
         while (tokenIsChar(',')) {
             process(',');
-            process(TokenType.IDENTIFIER);
+            identifiers.add(process(TokenType.IDENTIFIER));
         }
         process(';');
+
+        for (Token identifier: identifiers) {
+            symbolTable.addEntry(VarKind.LOCAL, type.literal, (String)identifier.value);
+        }
+
         indent--;
         writeXMLTag("varDec", false);
     }
@@ -174,7 +184,8 @@ public class CompilationEngine {
         writeXMLTag("letStatement", true);
         indent++;
         process(Keyword.LET);
-        process(TokenType.IDENTIFIER);
+        Token identifier = process(TokenType.IDENTIFIER);
+        SymbolTableEntry entry = symbolTable.getEntry((String)identifier.value);
         if (tokenIsChar('[')) {
             process('[');
             compileExpression();
@@ -287,10 +298,23 @@ public class CompilationEngine {
             compileTerm();
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+            boolean isVar;
+            SymbolTableEntry entry = null;
             try {
-                //This takes care of the first Identifier
-                compileSubroutineCall(); //TODO Check if var then check if sub
-            } catch (CompilationException e) {}    
+                entry = symbolTable.getEntry((String)tokenValue());
+                isVar = true;
+            }
+            catch (CompilationException ce) {
+                isVar = false;
+            }
+            
+            if (isVar) {
+                //Do stuff with the entry here
+                process(TokenType.IDENTIFIER);
+            } else {
+                compileSubroutineCall();
+            }
+            
             if (tokenIsChar('[')) {
                 process('[');
                 compileExpression();
@@ -323,7 +347,22 @@ public class CompilationEngine {
     }
     
     private void compileSubroutineCall() throws IOException, CompilationException {
-        process(TokenType.IDENTIFIER);
+        Token identifier = process(TokenType.IDENTIFIER);
+        SymbolTableEntry entry = null;
+        boolean isVar;
+        try {
+            entry = symbolTable.getEntry((String)identifier.value);
+            isVar = true;
+        } catch (CompilationException ce) {
+            isVar = false;
+        }
+
+        if (isVar) {
+            //Do stuff with the entry here
+        } else {
+            //It's a class or subroutine
+        }
+
         if (tokenIsChar('.')) {
             process('.');
             process(TokenType.IDENTIFIER);
@@ -335,19 +374,15 @@ public class CompilationEngine {
 
     private Token compileType() throws IOException, CompilationException {
         Token token = tokenizer.getToken();
-        if (tokenizer.tokenType == TokenType.KEYWORD) {
-            if (tokenValue() instanceof Keyword keyword && (
-                keyword == Keyword.INT ||
-                keyword == Keyword.CHAR ||
-                keyword == Keyword.BOOLEAN
-            )) {
-                process(TokenType.KEYWORD);
-            } else {
-                throw new CompilationException("Expected type");
-            }
+        if (tokenValue() instanceof Keyword keyword && (
+            keyword == Keyword.INT ||
+            keyword == Keyword.CHAR ||
+            keyword == Keyword.BOOLEAN
+        )) {
+            process(TokenType.KEYWORD);
         }
         else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
-            process(TokenType.IDENTIFIER); //TODO Class
+            process(TokenType.IDENTIFIER);
         }
         else {
             throw new CompilationException("Expected type");
