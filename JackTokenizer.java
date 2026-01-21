@@ -42,20 +42,13 @@ public class JackTokenizer {
     TokenType tokenType;
     private Token token;
 
-    // String token;
-    // Keyword keyword;
-    // char symbol;
-    // String identifier;
-    // int intVal;
-    // String stringVal;
-
-    private Deque<Character> chars;
+    private Deque<Character> charDeque;
 
     private int currentLine = 1;
 
     public JackTokenizer(BufferedReader reader) {
         this.reader = reader;
-        chars = new ArrayDeque<Character>();
+        charDeque = new ArrayDeque<Character>();
     }
 
     public boolean advance() throws IOException, CompilationException {
@@ -92,7 +85,7 @@ public class JackTokenizer {
                 continue;
             }
             //If it's not a valid char nor part of a string, save the token and return
-            chars.addFirst(c);
+            charDeque.addFirst(c);
             if (tokenType == TokenType.INT_CONST) {
                 try {
                     this.token = new Token(tokenType, token, Integer.parseInt(token));
@@ -196,9 +189,9 @@ public class JackTokenizer {
             else {
                 if (!inNormalComment && !inBlockComment && !inAPIBlockComment) {
                     if (trailingSlash)
-                        chars.addLast('/');
+                        charDeque.addLast('/');
                     if (trailingAst)
-                        chars.addLast('*');
+                        charDeque.addLast('*');
                 }
                 trailingAst = false;
                 trailingSlash = false;
@@ -215,14 +208,14 @@ public class JackTokenizer {
                 continue;
             }
             else {
-                chars.addFirst(c);
+                charDeque.addFirst(c);
                 return;
             }
         } while ((c = getNextChar()) != null);
     }
 
     private Character getNextChar() throws IOException {
-        Character c = chars.pollLast();
+        Character c = charDeque.pollLast();
         if (c != null)
             return c;
 

@@ -1,6 +1,8 @@
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Map;
 
 public class CompilationEngine {
@@ -12,6 +14,8 @@ public class CompilationEngine {
     
     private int ifLblCount = -1;
     private int whileLblCount = -1;
+
+    private Deque<Token> tokenDeque;
 
     private static final Map<VarKind, String> VAR_TO_SEGMENT = Map.of(
         VarKind.ARGUMENT, "argument",
@@ -35,6 +39,7 @@ public class CompilationEngine {
     public CompilationEngine(BufferedWriter writer, JackTokenizer tokenizer) {
         this.writer = writer;
         this.tokenizer = tokenizer;
+        this.tokenDeque = new ArrayDeque<>();
     }    
     
     public void compileClass(String className) throws IOException, CompilationException {
@@ -90,7 +95,7 @@ public class CompilationEngine {
         symbolTable.createMethodTable();
         //Parsing "kind" (METHOD / FUNCTION / CONSTRUCTOR)
         Keyword subrType;
-        if (tokenizer.tokenType == TokenType.KEYWORD && (
+        if (tokenType() == TokenType.KEYWORD && (
             tokenValue() == Keyword.CONSTRUCTOR ||
             tokenValue() == Keyword.FUNCTION ||
             tokenValue() == Keyword.METHOD
@@ -98,7 +103,7 @@ public class CompilationEngine {
             subrType = (Keyword)process(TokenType.KEYWORD).value;
         }
         else {
-            throw new CompilationException(String.format("Expected constructor / function / method, got %s", tokenizer.getToken().literal));
+            throw new CompilationException(String.format("Expected constructor / function / method, got %s", peekToken().literal));
         }
         //Parsing actual type
         try {
@@ -179,7 +184,7 @@ public class CompilationEngine {
     }
 
     private void compileStatements() throws IOException, CompilationException {
-        while (tokenizer.tokenType == TokenType.KEYWORD) {
+        while (tokenType() == TokenType.KEYWORD) {
             Keyword keyword = (Keyword)tokenValue();
             if (keyword == Keyword.LET)
                 compileLet();
@@ -298,12 +303,12 @@ public class CompilationEngine {
     }    
 
     private void compileTerm() throws IOException, CompilationException {
-        if (tokenizer.tokenType == TokenType.INT_CONST) {
+        if (tokenType() == TokenType.INT_CONST) {
             String literal = process(TokenType.INT_CONST).literal;
             writeLine("push constant " + literal);
         }
-        else if (tokenizer.tokenType == TokenType.STRING_CONST) {
-            String value = (String)process(tokenizer.tokenType).value; // (^_^ )
+        else if (tokenType() == TokenType.STRING_CONST) {
+            String value = (String)process(tokenType()).value; // (^_^ )
             int length = value.length();
             writeLine("push constant " + Integer.toString(length));
             writeLine("call String.new 1");
@@ -349,7 +354,7 @@ public class CompilationEngine {
             else
                 writeLine("neg");
         }
-        else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+        else if (tokenType() == TokenType.IDENTIFIER) {
             boolean isVar;
             SymbolTableEntry entry = null;
             try {
@@ -362,11 +367,15 @@ public class CompilationEngine {
             
             if (isVar) {
                 writeLine("push " + getVarReference(entry));
-                process(TokenType.IDENTIFIER);
             }
-            else {
+
+            Token identifier = pollToken();
+            Object nextValue = tokenValue();
+            System.out.println(nextValue.toString());
+            if (valueIsChar(nextValue, '.') || valueIsChar(nextValue, '(')) {
+                enqueueToken(identifier);
                 compileSubroutineCall();
-            }
+            }  
             
             if (tokenIsChar('[')) {
                 process('[');
@@ -438,7 +447,7 @@ public class CompilationEngine {
     }
 
     private Token compileType() throws IOException, CompilationException {
-        Token token = tokenizer.getToken();
+        Token token = peekToken();
         if (tokenValue() instanceof Keyword keyword && (
             keyword == Keyword.INT ||
             keyword == Keyword.CHAR ||
@@ -446,7 +455,7 @@ public class CompilationEngine {
         )) {
             process(TokenType.KEYWORD);
         }
-        else if (tokenizer.tokenType == TokenType.IDENTIFIER) {
+        else if (tokenType() == TokenType.IDENTIFIER) {
             process(TokenType.IDENTIFIER);
         }
         else {
@@ -458,21 +467,42 @@ public class CompilationEngine {
     private String getVarReference(SymbolTableEntry entry) {
         return VAR_TO_SEGMENT.get(entry.kind) + " " + Integer.toString(entry.index);
     }
+    
+    private Token peekToken() {
+        Token token = tokenDeque.peek();
+        if (token == null) {
+            token = tokenizer.getToken();
+        }
+        return token;
+    }
+
+    private Token pollToken() throws IOException, CompilationException {
+        Token token = tokenDeque.poll();
+        if (token == null) {
+            token = tokenizer.getToken();
+            tokenizer.advance();
+        }
+        return token;
+    }
+    
+    private void enqueueToken(Token token) {
+        tokenDeque.add(token);
+    }
 
     private Token process(TokenType type) throws IOException, CompilationException {
-        Token token = tokenizer.getToken();
+        Token token = pollToken();
         if (token.type != type) {
+            enqueueToken(token);
             throw new CompilationException(String.format("Expected %s, got %s (%s)", type.toString(), token.literal, token.type));
         }
-        tokenizer.advance();
         return token;
     }
     private <T> Token process(T value) throws IOException, CompilationException {
-        Token token = tokenizer.getToken();
+        Token token = pollToken();
         if (!token.value.equals(value)) {
+            enqueueToken(token);
             throw new CompilationException(String.format("Expected %s, got %s", value.toString(), token.literal));
         }
-        tokenizer.advance();
         return token;
     }
 
@@ -480,8 +510,16 @@ public class CompilationEngine {
         return tokenValue() instanceof Character tc && tc == c;
     }
 
+    private boolean valueIsChar(Object value, char c) {
+        return value instanceof Character tc && tc == c;
+    }
+
+    private TokenType tokenType() {
+        return peekToken().type;
+    }
+
     private Object tokenValue() {
-        return tokenizer.getToken().value;
+        return peekToken().value;
     }
 
     private void writeLine(String line) throws IOException {
