@@ -200,7 +200,9 @@ public class CompilationEngine {
         process(Keyword.LET);
         Token identifier = process(TokenType.IDENTIFIER);
         SymbolTableEntry entry = symbolTable.getEntry((String)identifier.value);
+        boolean targetIsArray = false;
         if (tokenIsChar('[')) {
+            targetIsArray = true;
             process('[');
             compileExpression();
             process(']');
@@ -208,6 +210,16 @@ public class CompilationEngine {
         process('=');
         compileExpression();
         process(';');
+
+        if (targetIsArray) {
+            writeLine("pop pointer 1");
+            writeLine("push that 0");
+            writeLine("pop temp 0");
+            writeLine("pop pointer 1");
+            writeLine("push temp 0");
+            writeLine("pop that 0");
+            return;
+        }
 
         writeLine("pop " + getVarReference(entry));
     }    
@@ -352,6 +364,7 @@ public class CompilationEngine {
                 process('[');
                 compileExpression();
                 process(']');
+                writeLine("add");
             }
         }
     }
@@ -382,7 +395,7 @@ public class CompilationEngine {
         }
 
         String subName;
-        int argCount = 1; //If it's method or constructor, it has to pass this
+        int argCount = 1; //If it's method or constructor, it has to pass 'this'
         if (isVar) {
             subName = entry.type;
             writeLine("push " + getVarReference(entry));
