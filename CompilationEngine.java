@@ -206,14 +206,15 @@ public class CompilationEngine {
             process('[');
             compileExpression();
             process(']');
+            
+            writeLine("push " + getVarReference(entry));
+            writeLine("add");
         }    
         process('=');
         compileExpression();
         process(';');
 
         if (targetIsArray) {
-            writeLine("pop pointer 1");
-            writeLine("push that 0");
             writeLine("pop temp 0");
             writeLine("pop pointer 1");
             writeLine("push temp 0");
@@ -302,7 +303,14 @@ public class CompilationEngine {
             writeLine("push constant " + literal);
         }
         else if (tokenizer.tokenType == TokenType.STRING_CONST) {
-            process(tokenizer.tokenType); // ( v_v) I do not see it.
+            String value = (String)process(tokenizer.tokenType).value; // (^_^ )
+            int length = value.length();
+            writeLine("push constant " + Integer.toString(length));
+            writeLine("call String.new 1");
+            for (int i = 0; i < length; i++) {
+                writeLine("push constant " + Integer.toString((int)value.charAt(i)));
+                writeLine("call String.appendChar 2");
+            }
         }
         else if (tokenValue() instanceof Keyword keyword && (
             keyword == Keyword.TRUE ||    
@@ -365,6 +373,9 @@ public class CompilationEngine {
                 compileExpression();
                 process(']');
                 writeLine("add");
+
+                writeLine("pop pointer 1");
+                writeLine("push that 0");
             }
         }
     }
@@ -409,7 +420,8 @@ public class CompilationEngine {
             process('.');
             String id2 = (String)process(TokenType.IDENTIFIER).value;
             subName += '.' + id2;
-            //If it passed 2 identifiers and is not a var, it's a class and therefore a function
+            //If it passed 2 identifiers and is not a var,
+            // it's a class and therefore a function
             if (!isVar)
                 argCount--;
         }
