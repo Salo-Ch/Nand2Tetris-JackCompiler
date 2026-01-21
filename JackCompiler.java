@@ -17,7 +17,7 @@ public class JackCompiler {
 
         if (Files.isRegularFile(path)) {
             if (path.getFileName().toString().endsWith(".jack"))
-                writeXML(path);
+                writeVM(path);
             else
                 System.out.println(String.format("File %s not a .jack file", path.getFileName().toString()));
         }
@@ -25,7 +25,7 @@ public class JackCompiler {
             try (Stream<Path> stream = Files.list(path)) {
                 List<Path> files = stream.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".jack")).toList();
                 for (Path filePath : files) {
-                    writeXML(filePath);
+                    writeVM(filePath);
                 }
             } catch (Exception e) {
                 e.printStackTrace();
@@ -33,7 +33,7 @@ public class JackCompiler {
         }
     }
     
-    private static void writeXML(Path path) {
+    private static void writeVM(Path path) {
         String outputName = path.getFileName().toString();
         outputName = outputName.substring(0, outputName.length() - 5);
         try (
