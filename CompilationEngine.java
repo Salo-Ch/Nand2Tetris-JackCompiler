@@ -105,6 +105,11 @@ public class CompilationEngine {
         else {
             throw new CompilationException(String.format("Expected constructor / function / method, got %s", peekToken().literal));
         }
+
+        if (subrType == Keyword.METHOD) {
+            symbolTable.addEntry(VarKind.ARGUMENT, className, "this");
+        }
+
         //Parsing actual type
         try {
             process(Keyword.VOID);
@@ -244,7 +249,7 @@ public class CompilationEngine {
         process('{');
         compileStatements();
         process('}');
-
+        writeLine(String.format("goto IF_END%d", labelIndex));
         writeLine(String.format("label IF_FALSE%d", labelIndex), false);
 
         if (tokenValue() == Keyword.ELSE) {
@@ -253,6 +258,7 @@ public class CompilationEngine {
             compileStatements();
             process('}');
         }
+        writeLine(String.format("label IF_END%d", labelIndex), false);
     }    
 
     private void compileWhile() throws IOException, CompilationException {
@@ -365,17 +371,17 @@ public class CompilationEngine {
                 isVar = false;
             }
             
-            if (isVar) {
-                writeLine("push " + getVarReference(entry));
-            }
-
-            Token identifier = pollToken();
+            //This little section of code is the entire reason why
+            //tokens pass through a queue.
+            Token identifier = process(TokenType.IDENTIFIER);
             Object nextValue = tokenValue();
-            System.out.println(nextValue.toString());
             if (valueIsChar(nextValue, '.') || valueIsChar(nextValue, '(')) {
                 enqueueToken(identifier);
                 compileSubroutineCall();
             }  
+            else if (isVar) {
+                writeLine("push " + getVarReference(entry));
+            }
             
             if (tokenIsChar('[')) {
                 process('[');

@@ -153,13 +153,13 @@ public class JackTokenizer {
      * @throws CompilationException
      */
     private void ignoreCommentsAndWhitespace() throws IOException, CompilationException {
-        Character c = getNextChar();
+        Character c;
         boolean trailingSlash = false;
         boolean trailingAst = false;
         boolean inNormalComment = false;
         boolean inBlockComment = false;
         boolean inAPIBlockComment = false;
-        do {
+        while ((c = getNextChar()) != null) {
             if (c == '/') {
                 if (trailingSlash)
                     inNormalComment = true;
@@ -211,7 +211,7 @@ public class JackTokenizer {
                 charDeque.addFirst(c);
                 return;
             }
-        } while ((c = getNextChar()) != null);
+        }
     }
 
     private Character getNextChar() throws IOException {
